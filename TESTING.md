@@ -2,6 +2,14 @@
 
 These checks use a separate single-player profile on Nuclear Option 0.35.2 (build 27525286), BepInEx 5.4.23.6 and Blueprinter 2.2.1. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
 
+## KC-75 and Vortex Family
+
+* Run the stock B with only Mercator and its dependencies. Repeat with Vortex Family installed. A receiver cockpit should have exactly one active probe. Check that the Vortex menu still handles requests without an available KC-75.
+* In the fighter, request service, check the bearing and range, extend the probe and cancel. Verify that the request action returns and the probe retracts. In the tanker, offer service, deploy, clear, break away and stand down. Try a clearance in a steep bank and after a change of receiver.
+* Fly an AI pair with no position control after spawning. Record fuel, separation, airspeed, bank, contact and exit. Repeat with two eligible fighters. Check which one joins first and whether the other holds clear.
+* Test five formation contacts separately from the guided queue. Sum the five measured deliveries, compare changes in the tanker's auxiliary cells and the receivers, and check that gear extension stops transfer. Check a leaking auxiliary cell and the reserve cut-off.
+* Confirm that landing and target video take priority over the alignment page. Distinguish instrumented tests from manual control and visual assessment.
+
 ## Package and inventory
 
 * Run Inspect-Package.ps1 against a fresh rebuild. Check all four AC-75 paint inputs and the seven generated receiver materials against the inventory.

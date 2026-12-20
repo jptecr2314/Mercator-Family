@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.0.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.0")]
+[assembly:System.Reflection.AssemblyVersion("0.1.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.1.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.1")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.0")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.1")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -51,6 +51,9 @@ namespace JP.MercatorVtol
                 postfix:new HarmonyMethod(typeof(Mercator),nameof(RestrictInventory)));
             harmony.Patch(AccessTools.Method(typeof(Aircraft),"FilterInputs"),prefix:new HarmonyMethod(typeof(Mercator),nameof(ReadStick)));
         }
+
+        void Start()=>KCService.Install(new Harmony(Id),Config);
+        void Update()=>KCService.Update();
 
         // A late native go-around can request gear retraction after the mains
         // have touched. Leave the wheels locked until the pilot climbs clear.

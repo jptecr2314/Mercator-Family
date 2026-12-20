@@ -1,4 +1,4 @@
-# Mercator Family · 0.1.0 Beta
+# Mercator Family · 0.1.1 Beta
 
 Experimental single-player plugin for Nuclear Option 0.35.2 Cold Front (Steam build 27525286). Tested with BepInEx 5.4.23.6 and Blueprinter 2.2.1. Install those dependencies separately. With the game closed, merge the included BepInEx folder into the game folder. Replace any earlier MercatorVTOL.dll. Keep only one copy. Keep the mod enabled for saves using JP_C75V, JP_C75S, JP_AC75 or JP_KC75. Remove BepInEx/plugins/MercatorVTOL and restart before multiplayer.
 
@@ -32,7 +32,28 @@ Choose KC-75 for runway operations. Two auxiliary tank assemblies replace the ca
 
 Fly straight with the gear up, above 60 m radar altitude and faster than 60 m/s. Approach from behind within 145 m, match heading and close at less than 15 m/s. Let the reels pay out for six seconds. On each wing the left basket flies ahead of the right one, viewed from behind. From left to right the hoses pay out 15, 39, 26, 18 and 36 m. This keeps the long hoses on the probe side of the forward receivers. The right-side probe opens as you approach a free station. Follow the amber ring from behind and reduce relative speed below 3 m/s. Bring the tip through the mouth and hold it in the centre for a moment. Green indicates flow. Ease back to separate. Lowering the gear ends service. AI aircraft still need a suitable flight path. The system does not fly the rendezvous for you.
 
-The native FS-20B receiver works with this package alone. It uses the author's Buddy Store 0.4.0 hose physics, baskets and probe, and preserves the left cannon. The other FS-20 variants require their own family mod. If the separate Buddy Store is present its receiver takes precedence.
+### Request a tanker
+
+The stock FS-20B works with Mercator and its required dependencies. Install the optional [FS-20 Vortex Family](https://github.com/jptecr2314/FS-20-Vortex-Family/releases/tag/fs20-v0.7.9.1) for the other variants. Its integrated receiver, radial menu and probe take precedence. Remove the old standalone FS20Buddy.dll if using Vortex Family.
+
+1. Use single-player and place an allied KC-75 in the mission. Give the tanker fuel in the auxiliary cells and allow room for a wide turn. No KC-75 is spawned by this plugin in response to a call.
+2. Fly the fighter above 120 m AGL with gear up, above 75 m/s and below 98.5% fuel. Hold **REFUEL** in the radial menu for 0.4 seconds. Centre the stick, then release over **Request Refueling**. You can also release on REFUEL and reopen the menu within five seconds.
+3. Follow the bearing, distance, altitude and speed. Join behind the **centre** basket when cleared. If another aircraft is using it, wait for your turn. The probe extends automatically on final approach. **Extend Probe** is also available. **Cancel Request**, **Retract Probe** and **Disconnect** end the approach or transfer.
+4. Within 400 m the tactical screen can show **AAR RX** or **AAR TX** when target and landing video are inactive. Move the diamond toward the centre. Watch the gap and closure rate. Confirm a green ring and a rising kilogram count. When the AI tanker banks, follow the bank cue and match its turn. You retain control of your aircraft.
+
+### Fly the KC-75
+
+By default the five hoses still deploy for compatible traffic that joins by proximity. For a coordinated rendezvous, fly level above 500 m AGL at about 160 m/s with gear up and fuel to spare. Hold **REFUEL**, select **Available for Refueling**, then **Deploy Hoses**. When the assigned pilot is in position and the reels are fully extended, use **Clear for Contact**. **Breakaway** and **Retract Hoses** interrupt service. **End Service** closes the station. Select **Available for Refueling** again to reopen it.
+
+Coordinated requests use the centre hose one at a time. The other four stations allow formation contacts in automatic proximity mode. Five simultaneous contacts require a formation already flying in position. A pilot commanding the hoses uses the cleared centre station. Lowering the gear ends transfer.
+
+### AI and optional Vortex integration
+
+An available AI KC-75 can accept a friendly request within 50 km. It aims for 160 m/s and a 10.5 km orbit, usually entering the turn after contact. Near the map boundary or after a long approach the turn may start earlier. A turn needs space and cannot guarantee clearance from a boundary or terrain.
+
+Unengaged AI fighters at 16–38% fuel may join. The queue accounts for fuel, pilot requests, distance and waiting time. AI receivers aim for 82% and then drop back. A damaged station, low reserve, an unstable approach, a threat or a timeout can interrupt a sortie. Disable **KC-75 / AI receivers** in the plugin configuration to stop automatic fighter requests. Mercator also respects the Vortex Family AI receivers setting when the integration is active.
+
+The KC-75 handles eligible calls when available. Otherwise the Vortex Family's own Buddy system can handle the request. Multiplayer remains unsupported. Disable Mercator before joining a server.
 
 ## C-75S Mercator
 

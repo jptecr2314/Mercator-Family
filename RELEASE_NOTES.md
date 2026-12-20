@@ -1,8 +1,15 @@
-# Mercator Family 0.1.0 Beta
+# Mercator Family 0.1.1 Beta
 
 Fly four variants from the C-75 inventory entry in Nuclear Option 0.35.2. Choose the C-75V for vertical landings, the AC-75 for left-hand orbits, the C-75S for fast transport or the KC-75 for airborne refuelling. The original C-75 remains available.
 
-## Aircraft integration
+## KC-75 refueling update
+
+* Request a KC-75 from the REFUEL wheel on the stock FS-20B or a supported Vortex Family aircraft. The KC-75 uses the existing Vortex probe when available.
+* Follow the rendezvous HUD and tactical display. Clear a receiver, trail or retract the hoses, break away or end service from the tanker.
+* AI tankers can fly a service orbit. Eligible AI fighters queue for the centre hose and depart after refueling. The five-hose proximity mode remains available for close formations.
+* The plugin adds no free tanker spawns. Start with a KC-75 in the mission. See [flight procedures](README.md#request-a-tanker) for operating limits. The Vortex Family is optional.
+
+## Features carried over from 0.1.0
 
 * The AC-75 fits its three weapon housings to the installed Mercator at startup. The package no longer stores sampled mounting profiles.
 * The KC-75 receiver derives the border of its probe door from the installed FS-20 cockpit when fitting the probe.

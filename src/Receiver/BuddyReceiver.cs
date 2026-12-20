@@ -17,7 +17,7 @@ namespace JP.MercatorVtol.Receiver
         public Vector3 Tip=>tip.TransformPoint(Vector3.forward*.402f);
         public Vector3 ProbeAxis=>tip.forward;
         public Vector3 Base=>tube.position;
-        public bool Ready=>craft && !craft.disabled && craft.cockpit && !craft.cockpit.IsDetached() &&
+        public bool Ready=>craft && craft.cockpit && craft.cockpit.hitPoints>0 && !craft.disabled && !craft.cockpit.IsDetached() &&
             well!=null && isActiveAndEnabled;
 
         public static BuddyReceiver Find(Aircraft plane){

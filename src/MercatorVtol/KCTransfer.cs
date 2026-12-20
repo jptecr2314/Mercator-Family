@@ -10,7 +10,7 @@ namespace JP.MercatorVtol
     // builds the starboard probe on a compatible Vortex approaching a KC-75.
     internal static class KCPort
     {
-        static readonly Type External=Type.GetType("Vortex.Buddy.BuddyReceiver, FS20Buddy",false);
+        internal static readonly Type External=KCBridge.Receiver;
         static readonly Type Port=External??typeof(Receiver.BuddyReceiver);
         static readonly MethodInfo FindPort=AccessTools.Method(Port,"Find");
         static readonly PropertyInfo Request=Port.GetProperty("Requested"), Tip=Port.GetProperty("Tip"), Axis=Port.GetProperty("ProbeAxis"),
@@ -23,10 +23,14 @@ namespace JP.MercatorVtol
             return new HashSet<Aircraft>();
         }
         internal static readonly HashSet<Aircraft> Busy=Claims();
+        internal static Component Fitted(Aircraft a)=>a&&a.cockpit?a.cockpit.GetComponent(Port):null;
+        internal static Component Find(Aircraft a)=>FindPort.Invoke(null,new object[]{a}) as Component;
+        internal static bool Requested(Component p)=>p&&(bool)Request.GetValue(p);
+        internal static void Set(Component p,bool value){if(p)Request.SetValue(p,value);}
         internal static Component Open(Aircraft a){
             if(Busy.Contains(a))return null;
             var p=FindPort.Invoke(null,new object[]{a}) as Component;
-            if(!p || (bool)Request.GetValue(p))return null;
+            if(!p || !Intact(p))return null;
             Request.SetValue(p,true);
             Busy.Add(a);
             return p;
@@ -49,6 +53,13 @@ namespace JP.MercatorVtol
         public float Travel {get;private set;}
         public float Delivered {get;private set;}
         float search,stay;
+        internal bool Available=>Air(plane) && plane.GetFuelQuantity()>52501 && Supply();
+        internal bool Manual,Offering,Commanded,Paused;
+        internal float suspendUntil;
+        internal void ResetHoses(){
+            stay=0;Commanded=false;suspendUntil=Time.time+4.25f;
+            foreach(var h in arms)if(h)h.Drop();
+        }
         static readonly AccessTools.FieldRef<FuelTank,UnitPart> Part=AccessTools.FieldRefAccess<FuelTank,UnitPart>("part");
         static readonly AccessTools.FieldRef<FuelTank,float> Leak=AccessTools.FieldRefAccess<FuelTank,float>("leakRate");
         internal static bool Air(Aircraft a)=>a && a.rb && !a.disabled && a.LocalSim && !a.gearDeployed &&
@@ -81,13 +92,13 @@ namespace JP.MercatorVtol
             foreach(var a in UnitRegistry.allAircraft){
                 if(!a || a==plane || !a.definition || !KC75.Family.Contains(a.definition.jsonKey))continue;
                 var offset=transform.InverseTransformPoint(a.transform.position);
-                if(offset.z> -15 || offset.z< -145 || Mathf.Abs(offset.x)>60 || Mathf.Abs(offset.y)>32 || !Eligible(a))continue;
+                if(!KCService.CanApproach(this,a) || offset.z> -15 || offset.z< -145 || Mathf.Abs(offset.x)>60 || Mathf.Abs(offset.y)>32 || !Eligible(a))continue;
                 stay=Time.time+2;
                 if(Travel<1 || KCPort.Busy.Contains(a))continue;
                 KCHose best=null;
                 float min=18f*18f;
                 foreach(var arm in arms){
-                    if(!arm || !arm.Live || arm.target || arm.retry>Time.time)continue;
+                    if(!arm || !arm.Live || arm.target || arm.retry>Time.time || !KCService.CanUse(this,arm,a))continue;
                     var gap=arm.head.position-(a.transform.position+a.transform.forward*7+a.transform.right*1.5f);
                     float score=gap.sqrMagnitude;
                     if(score<min){best=arm;min=score;}
@@ -97,16 +108,17 @@ namespace JP.MercatorVtol
         }
         void FixedUpdate(){
             if(!plane || GameManager.gameState!=GameState.SinglePlayer)return;
-            bool available=Air(plane) && plane.GetFuelQuantity()>52501 && Supply();
+            bool available=Available && !Paused && Time.time>=suspendUntil;
+            if(available && KCService.Deploy(this))stay=Time.time+.6f;
             if(available && Time.time>=search){search=Time.time+.25f;FindTraffic();}
-            bool deploy=available && Time.time<stay;
+            bool deploy=available && (Manual?Commanded:Time.time<stay);
             if(!deploy && Travel==0)return;
             Travel=Mathf.MoveTowards(Travel,deploy?1:0,Time.fixedDeltaTime/(deploy?6:4));
             foreach(var arm in arms)if(arm)arm.Step(this,Travel);
         }
         void OnDisable(){
             if(arms!=null)foreach(var arm in arms)if(arm){arm.Stow();}
-            stay=Travel=0;
+            stay=Travel=0;Manual=Offering=Commanded=Paused=false;suspendUntil=0;
         }
     }
 }

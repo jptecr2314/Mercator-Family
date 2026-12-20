@@ -13,9 +13,20 @@ namespace JP.MercatorVtol
         public float retry;
         public bool Flowing {get;private set;}
         public float Delivered {get;private set;}
-        public bool Live=>owner && !owner.IsDetached() && owner.hitPoints>0;
+        public bool Live=>owner && owner.rb && !owner.IsDetached() && owner.hitPoints>0;
         public Vector3 ProbeTip=>probe?KCPort.Position(probe):Vector3.zero;
         public bool Extended=>probe && KCPort.Extended(probe);
+        internal float SessionKg {get;private set;}
+        internal bool InBasket=>entered;
+        internal Vector2 MeasureTip(Aircraft r,Vector3 tip,out float gap,out float closing,out bool fast){
+            var axis=head.forward;
+            var delta=tip-head.position;
+            gap=-Vector3.Dot(delta,axis);
+            var relative=r.rb.GetPointVelocity(tip)-owner.rb.GetPointVelocity(outlet.position);
+            closing=Vector3.Dot(relative,axis);
+            fast=relative.sqrMagnitude>=9;
+            return new Vector2(Vector3.Dot(delta,head.right),Vector3.Dot(delta,head.up));
+        }
         Component probe;
         const int N=BuddyCable.N;
         readonly BuddyCable cable=new BuddyCable();
@@ -53,7 +64,7 @@ namespace JP.MercatorVtol
         }
         internal void Offer(Aircraft a){
             probe=KCPort.Open(a);
-            if(probe)target=a;
+            if(probe){SessionKg=0;target=a;}
         }
         internal void Drop(){
             if(!ReferenceEquals(target,null)){
@@ -143,7 +154,7 @@ namespace JP.MercatorVtol
                     tick=0;
                     if(sent<=0)Drop();
                     else{
-                        Delivered+=sent;
+                        Delivered+=sent;SessionKg+=sent;
                         if(!Flowing)band.sharedMaterial=BuddyVisual.Lamp(true);
                         Flowing=true;
                     }

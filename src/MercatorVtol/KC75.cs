@@ -40,7 +40,7 @@ namespace JP.MercatorVtol
                 copy.unitName=p.aircraftName="KC-75 Mercator";
                 copy.value=307;
                 copy.description="The KC-75 trades its cargo bays for 42 tonnes of extra fuel. Four wing hoses and a fifth under the ramp can refuel up to five friendly FS-20s at once. "+
-                    "Start at 55% fuel for an unassisted takeoff. For refuelling, keep the gear up, fly above 60 m AGL and exceed 60 m/s. Green rings indicate fuel flow.";
+                    "Start at 55% fuel for an unassisted takeoff. Hold REFUEL in the radial menu to offer service. Fly level at 160 m/s above 500 m with gear up. Green rings indicate fuel flow.";
                 p.DefaultFuelLevel=.55f;
                 var old=plane.weaponManager.hardpointSets;
                 if(old.Length!=7)throw new InvalidOperationException("KC-75 hardpoints");

@@ -21,9 +21,11 @@ The material generator uses arithmetic and a small lettering stencil. The inspec
 | C-75V | Position and slope settings align the new lift assemblies with the wing. The dorsal rack displays the selected aircraft from the installed catalogue. | [Lift jets](src/MercatorVtol/JetBank.cs), [rack](src/MercatorVtol/DorsalRack.cs) |
 | AC-75 | The three mount centres, dimensions and alignment frames define the new fittings. During registration the plugin reads the installed cheek, wing root and tail boom, intersects each outline with the skin and cuts a temporary copy for the open state. The resulting open panels are shared by AC-75 instances. | [Mounts](src/MercatorVtol/PortFit.cs), [open panels](src/MercatorVtol/PortBody.cs), [weapons](src/MercatorVtol/Gunship.cs) |
 | C-75S | The game supplies the FS-12 nozzle, glow and exhaust effects. Pylons and housings are built on cloned parts. | [Registration](src/MercatorVtol/C75S.cs), [exhaust](src/MercatorVtol/SprintExhaust.cs) |
-| KC-75 | The hose and probe use the author's adapted receiver code. A selection volume identifies the right cheek. The probe door outline is reconstructed by walking boundary edges in the installed cockpit. Normals, UVs and paint are read from that mesh in memory. | [Receiver opening](src/Receiver/BuddyPortWell.cs), [hose](src/Receiver/BuddyCable.cs) |
+| KC-75 | The optional Vortex integration shares the installed receiver. The standalone hose and probe use the author's adapted receiver code. A selection volume identifies the right cheek. The probe door outline is reconstructed by walking boundary edges in the installed cockpit. Normals, UVs and paint are read from that mesh in memory. | [Receiver opening](src/Receiver/BuddyPortWell.cs), [hose](src/Receiver/BuddyCable.cs) |
 
 [NativeMeshCopy](src/Shared/NativeMeshCopy.cs) obtains a temporary readable mesh in memory. Runtime geometry stays in the game process. The installer and source contain no baked native vertex tables, triangle sets or UV projections. The drawings and constants describing new fittings, local axes and attachment positions are part of the mod code.
+
+The [radial menu](src/MercatorVtol/KCWheel.cs) draws its own icons at runtime and borrows the native menu layout. The [tactical display](src/MercatorVtol/KCScope.cs) draws its alignment graphic in the running game. Neither adds a resource to the DLL.
 
 ## How to check
 
