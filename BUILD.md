@@ -1,0 +1,32 @@
+# Building Mercator Family 0.1.0 Beta
+
+Use Windows with PowerShell 7.2 or later and .NET Framework 4.8. Build into a fresh output folder. The script reads the game and BepInEx files in place and writes only to the output directory.
+
+1. Use a licensed installation of Nuclear Option 0.35.2, Steam build 27525286, with BepInEx 5.4.23.6 x64. Blueprinter 2.2.1 is required to play.
+2. Extract Microsoft.Net.Compilers.Toolset 4.8.0 from NuGet. Use its `tasks/net472` folder. The build checks the compiler, game assembly, BepInEx and Harmony against the tested hashes.
+3. From the source root, adjust both example directories and run the command.
+
+```powershell
+./Build.ps1 -GameDir 'E:/Games/Nuclear Option' -CompilerDir 'E:/Tools/Microsoft.Net.Compilers.Toolset.4.8.0/tasks/net472'
+```
+
+The build writes `out/MercatorVTOL.dll` and `out/Mercator-Family.zip`. Use `-OutputDir` to select a fresh directory for each rebuild. Compare both SHA-256 values against the ones for the release. The ZIP contains the plugin under `BepInEx/plugins/MercatorVTOL/`, a player README and mod metadata. Follow the README to install. The build never launches the game. ZIP entries have a reproducible timestamp derived from the version in two-second steps. This prevents BepInEx from recycling a previous version label when an installer preserves the file time. Use a new version for every published binary.
+
+## Inspect the distribution
+
+After the build, run the following from the source root, setting the ZIP path to the package under review. Leave the work folder in place. The check compares the complete ZIP and DLL with the rebuild, then reads the managed resources directly from the archive.
+
+```powershell
+./Inspect-Package.ps1 -Zip 'E:/Downloads/Mercator-Family.zip' -RebuildDir ./out | ConvertTo-Json -Depth 6
+```
+
+The expected resources are documented in [Asset provenance](ASSET_PROVENANCE.md). See [asset-inventory.json](asset-inventory.json) for reference hashes.
+
+## Source layout
+
+* `src/MercatorVtol` contains the four variants, flight controls, menu and procedural parts.
+* `src/Receiver` contains the adapted hose and receiver code. `tools/BakeFinish.cs` generates its embedded finish during the build.
+* `src/Shared/NativeMeshCopy.cs` reads native meshes in memory during play.
+* `paint` contains the four original AC-75 texture inputs. Their procedural generator is supplied as `tools/finish.py` for reference. Regeneration requires Python, NumPy, Pillow and the locally installed Bahnschrift font. The normal build uses the committed PNGs to avoid variations between font renderers.
+
+When porting to another game version, check the aircraft definitions, the native controls and the Mission Editor save format against that version before updating any pinned hashes. See `TESTING.md` for the offline checks.

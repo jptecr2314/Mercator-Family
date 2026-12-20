@@ -1,0 +1,10 @@
+/out/
+/bin/
+/obj/
+*.user
+*.dll
+*.exe
+*.zip
+*.pdb
+__pycache__/
+.vs/

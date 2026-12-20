@@ -1,0 +1,43 @@
+{
+  "id": "jp.nuclearoption.mercatorvtol",
+  "version": "0.1.0",
+  "assembly": "0.1.0.0",
+  "packageSHA256": "3776056E6B52BEFAB4FC7B6135472FBAFADB711CDB92F7F1316283391724A2B9",
+  "pluginSHA256": "E19E75168C577FC09A41D067F452A222694246629D1072A15D9E84875B2394FB",
+  "entries": [
+    "BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll",
+    "README.md",
+    "meta.json"
+  ],
+  "resources": {
+    "AC75.Blade": {
+      "bytes": 141639,
+      "sha256": "6CB59ECAAD924900DD4223319E9CA2203409605BB44FA211C4CED832980A9B42"
+    },
+    "AC75.Cowl": {
+      "bytes": 1235302,
+      "sha256": "6435CD4D71C1D84E1C4B688F9B1401418D70D57DB38C140DEC488E35921F1CE8"
+    },
+    "AC75.Mantlet": {
+      "bytes": 321860,
+      "sha256": "0FF9470CFC7FCD157E1358EDFA6EA26ED69AA0B25E80DA25AA899A2C7CEE1950"
+    },
+    "AC75.Strut": {
+      "bytes": 140548,
+      "sha256": "D6D8DF5A1FBB848FB46ACFF248E870C4F2DBCE8D949F16FC00350C0B4EE4FD10"
+    },
+    "BuddyFinish.bin": {
+      "bytes": 1394240,
+      "sha256": "1CE947EAEBA6CE8C8A6974E36B84A1490DB629EB9DB954F48A32772B0005A593"
+    }
+  },
+  "receiverMaterials": {
+    "Body": 512,
+    "Shell": 256,
+    "Steel": 128,
+    "Slide": 256,
+    "Seal": 128,
+    "Cloth": 128,
+    "Hose": 128
+  }
+}

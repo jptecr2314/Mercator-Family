@@ -1,0 +1,107 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using HarmonyLib;
+using Mirage;
+using NuclearOption.SavedMission;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+namespace JP.MercatorVtol
+{
+    public static class KC75
+    {
+        public const string Key="JP_KC75";
+        public const float Extra=42000f;
+        internal static AircraftDefinition Definition;
+        internal static readonly HashSet<string> Family=new(){
+            "SmallFighter1","JP_FS20_A","JP_FS20_AHS","JP_FS20_CTOL","JP_FS20_CHS","JP_FS20_T",
+            "JP_FS20_NA","JP_FS20_E","JP_FS20_EX","JP_EF20_G","JP_FQ20_A"};
+        internal static void Register(Encyclopedia book,AircraftDefinition stock)
+        {
+            const int id=0x6A75C503;
+            if(Encyclopedia.Lookup.ContainsKey(Key)||book.IndexLookup.OfType<UnitDefinition>().Any(d=>
+                d && d.unitPrefab && d.unitPrefab.TryGetComponent<NetworkIdentity>(out var net) && net.PrefabHash==id))
+                throw new InvalidOperationException("KC-75 registration conflict");
+            var holder=new GameObject(Key+" template");
+            holder.SetActive(false);
+            Object.DontDestroyOnLoad(holder);
+            var copy=Object.Instantiate(stock);
+            var p=Object.Instantiate(stock.aircraftParameters);
+            try{
+                var obj=Object.Instantiate(stock.unitPrefab,holder.transform,false);
+                obj.name=copy.name=copy.jsonKey=Key;
+                obj.GetComponent<NetworkIdentity>().PrefabHash=id;
+                var plane=obj.GetComponent<Aircraft>();
+                ((Unit)plane).definition=copy;
+                copy.unitPrefab=obj;
+                copy.aircraftParameters=p;
+                copy.code="KC-75";
+                copy.unitName=p.aircraftName="KC-75 Mercator";
+                copy.value=307;
+                copy.description="The KC-75 trades its cargo bays for 42 tonnes of extra fuel. Four wing hoses and a fifth under the ramp can refuel up to five friendly FS-20s at once. "+
+                    "Start at 55% fuel for an unassisted takeoff. For refuelling, keep the gear up, fly above 60 m AGL and exceed 60 m/s. Green rings indicate fuel flow.";
+                p.DefaultFuelLevel=.55f;
+                var old=plane.weaponManager.hardpointSets;
+                if(old.Length!=7)throw new InvalidOperationException("KC-75 hardpoints");
+                var sets=new[]{old[3],old[4],old[6]};
+                foreach(var h in sets){
+                    h.precludingHardpointSets=new List<byte>();
+                    if(h.weaponOptions.Any(w=>w && w.Cargo))throw new InvalidOperationException("KC-75 cargo retained");
+                }
+                plane.weaponManager.hardpointSets=sets;
+                Loadout Empty(){
+                    var load=new Loadout();
+                    foreach(var group in sets)load.mounts.Add(Loadout.Mount.Empty);
+                    load.DebugCopyRuntimeToInspector();
+                    return load;
+                }
+                p.DefaultPlayerLoadout=Empty();
+                p.StandardLoadouts=new[]{new StandardLoadout{Name="Tanker",FuelRatio=p.DefaultFuelLevel,loadout=Empty()}};
+                Receiver.BuddyFinish.Prepare(Encyclopedia.Lookup["SmallFighter1"].unitPrefab.transform);
+                Receiver.BuddyVisual.Fit(holder.transform,true);
+                var system=obj.AddComponent<KCTransfer>();
+                system.plane=plane;
+                var sample=obj.GetComponentsInChildren<FuelTank>(true).First();
+                var parts=obj.GetComponentsInChildren<UnitPart>(true);
+                system.cells=new FuelTank[2];
+                for(int i=0;i<2;i++){
+                    var floor=parts.Single(t=>t.name==(i==0?"floor":"floor_F"));
+                    if(floor.GetComponent<FuelTank>())throw new InvalidOperationException("KC-75 duplicate tank");
+                    var cell=system.cells[i]=floor.gameObject.AddComponent<FuelTank>();
+                    foreach(var f in AccessTools.GetDeclaredFields(typeof(FuelTank)))
+                        if(!f.IsStatic && f.IsDefined(typeof(SerializeField),true))f.SetValue(cell,f.GetValue(sample));
+                    Gunship.Set(cell,"part",floor);
+                    Gunship.Set(cell,"connectedTanks",Array.Empty<FuelTank>());
+                    Gunship.Set(cell,"fuelCapacity",Extra*.5f);
+                    floor.mass+=1260;
+                    KCHardware.Reservoir(floor.transform,plane.transform,i==0?-2.56f:7.1f);
+                }
+                system.arms=new KCHose[5];
+                for(int i=0;i<5;i++){
+                    int side=i<2?-1:1;
+                    bool centre=i==4,outer=i%2==1;
+                    var mount=centre?obj.transform.Find("floor/ramp"):parts.Single(t=>t.name=="wing3_"+(side<0?"L":"R")).transform;
+                    var owner=mount.GetComponentInParent<UnitPart>(true);
+                    owner.mass+=centre?460:280;
+                    var anchor=centre?new Vector3(0,-1.75f,-15.55f):new Vector3(side*(outer?31.55f:26.05f),.48f,outer?-13.45f:-10.05f);
+                    system.arms[i]=KCHardware.Build(plane.transform,mount,owner,anchor,i);
+                }
+                obj.SetActive(true);
+                copy.mass=parts.Sum(x=>x.mass);
+                var info=stock.aircraftInfo;
+                copy.aircraftInfo=new AircraftInfo{emptyWeight=copy.mass,maxWeight=info.maxWeight,stallSpeed=info.stallSpeed,
+                    maxSpeed=info.maxSpeed,maneuverability=info.maneuverability};
+                ((INetworkDefinition)copy).LookupIndex=book.IndexLookup.Count;
+                book.aircraft.Add(copy);
+                Encyclopedia.Lookup.Add(Key,copy);
+                book.IndexLookup.Add(copy);
+                Definition=copy;
+            }catch{
+                book.aircraft.Remove(copy);book.IndexLookup.Remove(copy);
+                if(Encyclopedia.Lookup.TryGetValue(Key,out var item)&&item==copy)Encyclopedia.Lookup.Remove(Key);
+                Object.Destroy(holder);Object.Destroy(copy);Object.Destroy(p);throw;
+            }
+        }
+    }
+}
