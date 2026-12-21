@@ -43,7 +43,8 @@ namespace JP.MercatorVtol
             if(waiting==null||stack==null||hold==null||callers==null||receive==null)return;
             HarmonyMethod Hook(string name)=>new HarmonyMethod(typeof(KCBridge),name);
             harmony.Patch(Get("Perform"),prefix:Hook(nameof(Perform)));
-            harmony.Patch(Get("Request"),prefix:Hook(nameof(Request)));
+            // Buddy also calls Request when cancelling. Route once, at Perform,
+            // where the pilot's command still distinguishes request from cancel.
             harmony.Patch(Get("Readout"),postfix:Hook(nameof(Readout)));
             harmony.Patch(Get("Candidate"),prefix:Hook(nameof(Candidate)));
             var options=AccessTools.Method(typeof(KCBridge),nameof(Options)).MakeGenericMethod(ActionType);
@@ -52,7 +53,7 @@ namespace JP.MercatorVtol
             Debug.Log("[Mercator] Vortex REFUEL integration active.");
         }
         internal static bool Occupied(Aircraft a){
-            if(!Integrated)return false;
+            if(!Integrated||!KCPort.Existing(a))return false;
             if(callers.Contains(a)||(bool)assigned.Invoke(null,new object[]{a}))return true;
             var store=pod.Invoke(null,new object[]{a}) as Component;
             if(!store)return false;
@@ -70,21 +71,28 @@ namespace JP.MercatorVtol
             if(!KCService.ActiveWorld||!KCService.Reserved(__0))return true;
             __result=false;return false;
         }
-        static bool Request(Aircraft __0)=>!KCService.LocalPilot(__0)||!KCService.TryRequest(__0);
         static bool Perform(object[] __args){
             var a=(Aircraft)__args[0];
-            if(!KCService.LocalPilot(a))return true;
+            if(!KCService.LocalPilot(a)&&!FamilyNet.RemotePilot(a))return true;
             string cmd=__args[1].ToString();
             if(cmd=="Request")return !KCService.Reserved(a)&&!KCService.TryRequest(a);
-            if(!KCService.Reserved(a))return true;
+            if(!KCService.Reserved(a)){
+                if(cmd=="Cancel"||cmd=="Disconnect"||cmd=="Retract")KCService.Dismiss(a);
+                return true;
+            }
             if(Enum.TryParse(cmd,out Command value))KCService.Execute(a,value,null);
             return false;
         }
         static void Readout(Aircraft __0,ref string __result){
-            if(KCService.LocalPilot(__0)&&KCService.Reserved(__0))__result=KCService.Readout(__0);
+            if(!KCService.LocalPilot(__0))return;
+            if(KCService.Reserved(__0))__result=KCService.Readout(__0);
+            else if(callers.Contains(__0)&&__result?.Contains("STANDBY FOR TANKER")==true)
+                __result=(KCService.Notice(__0)??"NO KC-75 ASSIGNED")+"\nBUDDY SEARCH / MONITOR FUEL";
+            else if(KCService.Notice(__0) is string msg&&string.IsNullOrEmpty(__result))__result=msg;
+            else if(string.IsNullOrEmpty(__result)&&!Occupied(__0))__result=KCService.JoinHint(__0);
         }
         static void Options<T>(Aircraft __0,ref IEnumerable<T> __result) where T:struct {
-            if(!KCService.LocalPilot(__0)||!KCService.Reserved(__0))return;
+            if((!KCService.LocalPilot(__0)&&!FamilyNet.RemotePilot(__0))||!KCService.Reserved(__0))return;
             __result=KCService.Options(__0).Select(c=>(T)Enum.Parse(typeof(T),c.ToString())).ToArray();
         }
     }

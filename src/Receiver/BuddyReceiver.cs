@@ -23,7 +23,7 @@ namespace JP.MercatorVtol.Receiver
         public static BuddyReceiver Find(Aircraft plane){
             if(!plane || !plane.definition || !KC75.Family.Contains(plane.definition.jsonKey) ||
                !plane.cockpit || plane.disabled || plane.cockpit.IsDetached() ||
-               GameManager.gameState!=GameState.SinglePlayer)return null;
+               !FamilyNet.Flying)return null;
             var cockpit=plane.cockpit.transform;
             var probe=cockpit.GetComponent<BuddyReceiver>();
             if(!probe){

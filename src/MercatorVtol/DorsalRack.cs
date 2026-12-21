@@ -5,8 +5,8 @@ using static JP.MercatorVtol.JetMesh;
 namespace JP.MercatorVtol
 {
     // Dry airframe on the two raised shoulders of cargoJet1_roof_R.
-    // Visuals use runtime references only. No second Unit, pilot or weapons.
-    public sealed class DorsalRack : MonoBehaviour
+    // Carried aircraft use visual references only until an explicit release.
+    public sealed partial class DorsalRack : MonoBehaviour
     {
         public AircraftDefinition Payload {get;private set;}
         public Transform Mount {get;private set;}
@@ -35,15 +35,14 @@ namespace JP.MercatorVtol
         public void Load(AircraftDefinition type)
         {
             if(!plane || !roof || !roof.rb || plane.definition.jsonKey!=Mercator.Key ||
-                GameManager.gameState!=GameState.SinglePlayer || type==Payload)return;
+                !FamilyNet.Flying || type==Payload)return;
             if(Mount)
             {
                 Mount.gameObject.SetActive(false);
                 Destroy(Mount.gameObject);
                 Destroy(support);
-                roof.ModifyMass(-kg);
-                roof.rb.centerOfMass=originalCenter;
-                Payload=null; Mount=null; kg=0; Envelope=default;
+                if(!FamilyNet.Online || plane.LocalSim || !plane.Identity.IsSpawned){roof.ModifyMass(-kg);roof.rb.centerOfMass=originalCenter;}
+                Remaining=0; Payload=null; Mount=null; kg=0; Envelope=default;
             }
             if(!type)return;
             bool revoker=type.jsonKey=="Fighter1";
@@ -63,12 +62,11 @@ namespace JP.MercatorVtol
             Envelope=box;
             Mount=go.transform;
             support=Cradle(Mount,revoker,quad);
-            Payload=type;
+            Payload=type; Remaining=quad?4:0;
             kg=DryMass(type);
             station=Mount.localPosition+(quad?Vector3.zero:new Vector3(0,-.28f,revoker?1.5f:0));
             originalCenter=roof.rb.centerOfMass;
-            roof.ModifyMass(kg);
-            Recenter();
+            if(!FamilyNet.Online || plane.LocalSim || !plane.Identity.IsSpawned){roof.ModifyMass(kg);Recenter();}
             go.SetActive(true);
         }
 
@@ -76,7 +74,7 @@ namespace JP.MercatorVtol
         // articulated physics the root body has just reset its centre.
         void Recenter()
         {
-            if(kg<=0 || plane.simplePhysics || !roof.rb)return;
+            if((FamilyNet.Online && !plane.LocalSim && plane.Identity.IsSpawned) || kg<=0 || plane.simplePhysics || !roof.rb)return;
             originalCenter=roof.rb.centerOfMass;
             roof.rb.centerOfMass=Vector3.Lerp(originalCenter,station,kg/roof.rb.mass);
         }

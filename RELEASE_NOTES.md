@@ -1,8 +1,97 @@
-# Mercator Family 0.1.1 Beta
+# Mercator Family 0.1.2 Beta
 
-Fly four variants from the C-75 inventory entry in Nuclear Option 0.35.2. Choose the C-75V for vertical landings, the AC-75 for left-hand orbits, the C-75S for fast transport or the KC-75 for airborne refuelling. The original C-75 remains available.
+## Two tankers, one REFUEL menu
 
-## KC-75 refueling update
+Call for fuel in the **Brawler** and the AI now looks for the **KC-75T**, powered by the AC-75’s six propfans. Call in an **FS-20** and it prefers the four-jet **KC-75**. Both carry 42 tonnes of extra fuel, four wing hoses and a rigid telescoping centre boom.
+
+| Preferred tanker | Receivers |
+| --- | --- |
+| KC-75T | Ibis, Chicane, Cricket, Brawler, Tarantula, Compass and Vagrant |
+| KC-75 | Other compatible receivers, including the Vortex, Ifrit, Medusa, bombers and Mercators |
+
+### How to call one
+Fly above 120 m AGL with movable gear retracted and less than 98.5% fuel. Stay above 65 m/s in the Chicane or Ibis and 75 m/s otherwise. Hold **REFUEL** in the radial menu for 0.4 seconds, centre the stick and choose **Request Refueling**.
+
+Available allied tankers within 50 km take priority over a new launch. Within the preferred type, distance and queue length decide. If only the other type is available, it can answer. When HQ needs to launch a tanker, the first caller sets the preference. HQ can try the other type if stock or base availability prevents launch. The mission still needs a free AI slot and a spare airframe.
+
+Follow **JOIN BOOM** or **JOIN LEFT INNER** on the HUD. The Brawler still takes the boom at 160 m/s. Ibis and Chicane use baskets at 78 m/s, Cricket and Tarantula at 95 m/s.
+
+### Also new since 0.1.1
+
+* **AC-75** gains revised gun mounts, a 35 mm option, updated gun audio and three 155 mm options in the aft gun bay.
+* **C-75V** can release its Q-4Ds with **Alt + O**. Hold for half a second. Carried fighters remain ferry loads.
+* **C-75S** shows individual nozzle activity. The original C-75 and overweight flight remain available.
+* **Private multiplayer beta** requires matching builds on the host and all clients. Internet sessions and dedicated servers remain unverified.
+
+### Installation and checks
+
+Install **BepInEx 5** and **Blueprinter 2.2.1** separately. With Nuclear Option closed, merge the BepInEx folder from **Mercator-Family.zip** into the game directory. Replace the old DLL and keep one copy. Open **C-75** in the inventory to choose a variant. The source ZIP is for developers.
+
+The same package was built against Cold Front builds 27525286 and 27560655. Offline selection checks on 27560655 passed for all 16 stock types, including fallback. Separate Brawler and FS-20 calls each produced one tanker in taxi. These checks ended before rendezvous.
+
+[Flight guide](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.2/README.md) · [Test details](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.2/TESTING.md) · [Credits and asset provenance](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.2/ASSET_PROVENANCE.md)
+
+*Unofficial mod by Jpgamer4045d. Generative AI assisted with code, procedural geometry, textures, documentation and testing.*
+
+---
+
+## Development history
+
+The following notes describe earlier snapshots. Internal numbers, installation instructions and test results in this section apply only to their respective snapshots. The current public build is 0.1.2.
+
+### Internal build 0.1.7
+
+* Choose KC-75 for four jets or KC-75T for the six ten-blade propfans of the AC-75. Both carry the same 42 tonnes of extra fuel and serve all five stations. Existing KC-75 mission entries keep their jet engines.
+
+* The KC-75 serves nine stock aircraft through baskets and six through the boom. The experimental UFO uses the boom alone. The Revoker opens a door aft of its cockpit and both helicopters carry longer telescoping probes. An installed Vortex or Ifrit probe still takes priority.
+* The boom transfers up to 24 kg/s and each hose up to 12 kg/s. Assigned service speeds are 78 m/s for the Chicane and Ibis, 95 m/s for the Cricket and Tarantula and 160 m/s for other aircraft.
+
+* A pilot can request an AI KC-75 from a nearby base when the mission has spare aircraft and an AI slot. The tanker climbs after native takeoff. The requesting pilot receives the decision, countdown and cancellation feedback, including on a remote client.
+
+* The autopilot hook accepts a renamed destination parameter. Added or reordered cargo bays no longer displace the KC-75 and AC-75 fittings. The optional **Tanker only** picker keeps just the stock C-75 and the KC-75 visible locally.
+* An idle AI tanker holds station while fuel is available. A cleared receiver can open at 400 m. Direct approaches give a wing probe more time to deploy. Automatic equipment retracts when traffic and assignments clear.
+* The C-75V loadout and flight display distinguish **Alt + O** for the Q-4Ds from transport-only fighters. The refuelling hint uses the pilot's radial binding.
+
+* KC-75 station five now carries a jointed rigid flying boom. All four wing baskets remain available for probes.
+* Two independently actuated ruddervators steer the deployed boom. The host calculates their lift, drag and turning moments and sends both fin angles to the clients. The telescope retains its own extension drive.
+* Fuel doors use the aircraft skin and its paint. The AB-4, Darkreach and transports can receive through the boom. Rotorcraft use retractable probes. Installed Vortex and Ifrit receiver adapters keep priority.
+* The REFUEL menu identifies the fuel door or probe. A second KC-75 can receive fuel after ending service. Large aircraft reserve the tanker while connected.
+* Local beta. Assisted contact tests do not establish hands-off AI approaches, Internet multiplayer or support for every optional external model.
+
+### Internal build 0.1.6
+
+* Retained the original barrel profiles and muzzle details. Removed the external guide covers on the railgun and the oversized collars on the smaller guns.
+* Fitted pressed metal surrounds and flexible boots to the three ports. The outer edge stays on the aircraft and the inner edge moves with the gun.
+* Reworked the support around the artillery cradle. Adjusted the railgun proportions and firing point together. Use matching versions on every peer.
+
+### Internal build 0.1.5
+
+* Reworked all three AC-75 gun ports. The panels, ball mounts and painted housings use the local fuselage texture and follow livery changes.
+* Fitted collars to each gun size. The 120 and 155 mm guns have a new cradle fairing. The railgun has a slimmer carriage with paired guides that travel with the gun.
+* Kept the loadout order, ammunition, recoil and firing controls. Use the same build on every peer.
+
+### Internal build 0.1.4
+
+* Added the AFV8 MADGMS 35 mm autocannon as a fourth forward choice with 360 rounds.
+* Changed the AC-75 to use installed weapon visuals, including the Chicane rotary, Tarantula side mounts, destroyer railgun and mobile artillery barrel. The port openings, aiming limits and standard loadouts stay in place.
+* Install the same version on the host and all clients. No ground vehicle pack is required.
+
+### Internal build 0.1.3
+
+* Host or join a private multiplayer session with matching builds. The original C-75 stays available. All four variants share its inventory entry.
+* Remote pilots can operate the lift jets, vector the four C-75S engines and request a Q-4D release. The host checks and spawns each drone. The AC-75 uses native gun replication with bounded corrections to the remote automatic gun counters.
+* The KC-75 coordinates requests, clearance, probe and hose poses, contact and fuel transfer across players. The optional KR-67 Ifrit Family 0.1.13 port hatch r2 registers nine receiver types, including the stock Ifrit. Install it separately on all peers.
+* Development tests use local processes. Internet sessions and dedicated servers still need field testing. See README.md for setup and TESTING.md for the test plan.
+
+### Internal build 0.1.2
+
+* AC-75 pilots can fit a railgun, guided artillery or nuclear artillery in **Gun Bay / Aft**. All three are 155 mm options. The standard loadout retains the 120 mm howitzer. The nuclear gun requires manual selection and a designated target. Six rounds draw one tactical warhead.
+* The guns rest below the propellers and the PORT readout helps you bring a target into the firing sector. The 25 mm autocannon and 30 mm rotary use their own audio sequences.
+* On the C-75V, hold **Alt + O** for half a second to unload a Q-4D while parked or release it in level flight. Each release updates weight and balance. Single fighters still travel as ferry loads.
+* C-75S pilots can monitor each nozzle and afterburner. KC-75 pilots can see the radial binding, deployment progress and reasons for unavailable service.
+* The original C-75 and the option to fly overweight remain available. Single-player only.
+
+## KC-75 refueling in 0.1.1
 
 * Request a KC-75 from the REFUEL wheel on the stock FS-20B or a supported Vortex Family aircraft. The KC-75 uses the existing Vortex probe when available.
 * Follow the rendezvous HUD and tactical display. Clear a receiver, trail or retract the hoses, break away or end service from the tanker.
@@ -27,13 +116,17 @@ Fly four variants from the C-75 inventory entry in Nuclear Option 0.35.2. Choose
 
 ## Installation
 
-Use the plugin ZIP with Nuclear Option 0.35.2, BepInEx 5.4.23.6 and Blueprinter 2.2.1. Close the game. Merge the BepInEx folder with the game directory and keep a single copy of MercatorVTOL.dll. See the README for the controls and removal instructions.
+Use the plugin ZIP with Nuclear Option Cold Front, Steam build 27525286 or 27560655, BepInEx 5.4.23.6 and Blueprinter 2.2.1. Close the game. Merge the BepInEx folder with the game directory and keep a single copy of MercatorVTOL.dll. See the README for the controls and removal instructions.
 
 ## Beta scope
 
-Use single-player mode. Assign AI aircraft a full-size runway and use normal simulation speed for landing. The C-75V dorsal rack is for ferrying aircraft during the current sortie. Heavy configurations can exceed available runway length or hover thrust. The KC-75 refuels compatible allied FS-20s. Connection depends on the receiving pilot maintaining formation.
+For multiplayer, match builds on every machine. Assign AI aircraft a full-size runway and use normal simulation speed for landing. Only Q-4Ds can leave the rack. Heavy configurations can exceed available runway length or hover thrust. The KC-75 refuels compatible allied fighters. Connection depends on the receiving pilot maintaining formation.
 
-## Offline checks on development builds and known limits
+## Offline checks in 0.1.2
+
+The Mission Editor saved and reopened a mission with the base C-75 and all four variants. The AC-75 retained its railgun in flight and after rearming. The 155 mm artillery trials used a stationary vehicle. AudioSource checks confirmed the 25 mm and 30 mm loops were playing. Subjective sound balance and moving target accuracy remain open. The C-75S panel tracked all four nozzles and dropped to three after engine damage.
+
+## Earlier development builds and known limits
 
 * The Mission Editor saved, reloaded and ran the original aircraft and all four variants together. All five landed without damage in the first full North Boscali run. After swapping the two starting positions, all four variants landed on five wheels in both completed replays. The original C-75 broke its nose gear in one of those replays and in a shorter attempt. The same failure occurred with a single original C-75 in the same slot with the mod and Blueprinter absent.
 * The C-75S lost its nose gear once about 85 seconds after a successful landing in mixed traffic. It taxied and parked intact in two follow-ups. The game removed it 35 and 24 seconds after landing, before the time of the earlier failure. The cause remains unconfirmed. Watch the taxi route after landing.

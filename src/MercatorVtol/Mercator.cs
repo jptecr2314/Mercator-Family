@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.1.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.1.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.1")]
+[assembly:System.Reflection.AssemblyVersion("0.1.2.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.2.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.2")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.1")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.2")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -27,13 +27,15 @@ namespace JP.MercatorVtol
         {
             instance=this;
             var harmony=new Harmony(Id);
-            MercatorFamilyMenu.Install(harmony);
+            FamilyNet.Install(harmony,Config);
+            MercatorFamilyMenu.Install(harmony,Config);
             harmony.Patch(AccessTools.Method(typeof(Aircraft),nameof(Aircraft.SetGear),new[]{typeof(bool)}),
                 prefix:new HarmonyMethod(typeof(Mercator),nameof(KeepGearOnLowGoAround)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(AutopilotPlane),nameof(AutopilotPlane.AutoAim),
                 new[]{typeof(GlobalPosition),typeof(bool),typeof(bool),typeof(bool),typeof(float),typeof(float),typeof(bool),typeof(float),typeof(Vector3)}),
                 prefix:new HarmonyMethod(typeof(Mercator),nameof(MercatorGuidance)));
             DorsalMenu.Install(harmony);
+            Battery.Install(harmony);
             var apply=AccessTools.Method(AccessTools.TypeByName("Blueprinter.PatchRunner"),"ApplyAllOps");
             harmony.Patch(AccessTools.Method(typeof(PilotPlayerState),"PlayerThrottleAxis1Controls"),
                 prefix:new HarmonyMethod(typeof(Mercator),nameof(KeepReverse)),
@@ -44,25 +46,25 @@ namespace JP.MercatorVtol
                 prefix:new HarmonyMethod(typeof(Mercator),nameof(NativeHover)));
             harmony.Patch(apply,postfix:new HarmonyMethod(typeof(Mercator),nameof(Register)){priority=Priority.Last});
             harmony.Patch(AccessTools.Method(typeof(Hangar),nameof(Hangar.GetAvailableAircraft)),
-                postfix:new HarmonyMethod(typeof(Mercator),nameof(OfferOffline)));
+                postfix:new HarmonyMethod(typeof(Mercator),nameof(OfferVariants)));
             harmony.Patch(AccessTools.Method(typeof(Hangar),nameof(Hangar.CanSpawnAircraft)),
-                postfix:new HarmonyMethod(typeof(Mercator),nameof(AllowOffline)));
+                postfix:new HarmonyMethod(typeof(Mercator),nameof(AllowVariant)));
             harmony.Patch(AccessTools.Method(typeof(UnitDefinition),nameof(UnitDefinition.NotAllowed)),
                 postfix:new HarmonyMethod(typeof(Mercator),nameof(RestrictInventory)));
             harmony.Patch(AccessTools.Method(typeof(Aircraft),"FilterInputs"),prefix:new HarmonyMethod(typeof(Mercator),nameof(ReadStick)));
         }
 
         void Start()=>KCService.Install(new Harmony(Id),Config);
-        void Update()=>KCService.Update();
+        void Update(){FamilyNet.Tick(); KCService.Update();}
 
         // A late native go-around can request gear retraction after the mains
         // have touched. Leave the wheels locked until the pilot climbs clear.
-        static bool KeepGearOnLowGoAround(Aircraft __instance,bool deployed)
+        static bool KeepGearOnLowGoAround(Aircraft __instance,bool __0)
         {
-            if(deployed || __instance.gearState!=LandingGear.GearState.LockedExtended
+            if(__0 || __instance.gearState!=LandingGear.GearState.LockedExtended
                 || __instance.radarAlt>=12f || !__instance.definition)return true;
             var d=__instance.definition;
-            if(d!=variant && d!=Gunship.Definition && d!=C75S.Definition && d!=KC75.Definition)return true;
+            if(d!=variant && d!=Gunship.Definition && d!=C75S.Definition && !KC75.IsTanker(d))return true;
             var pilots=__instance.pilots;
             if(pilots==null || pilots.Length==0 || pilots[0]==null || pilots[0].playerControlled)return true;
             return !(pilots[0].currentState is AIPilotLandingState);
@@ -71,10 +73,15 @@ namespace JP.MercatorVtol
         // AutoAim treats a selected gun as a fixed forward gun.
         // On a side-firing AC-75 that steers the airframe by the turret axis.
         // Ask the native pilot to follow flight velocity for this call only.
-        static void MercatorGuidance(AutopilotPlane __instance,ref bool aimVelocity,ref GlobalPosition toDestination,
-            bool runwayAlign,bool ignoreCollisions)
+        // Bind by position against the explicit overload in Awake. Compatibility
+        // layers can rename the destination parameter before Harmony sees it.
+        static void MercatorGuidance(AutopilotPlane __instance,ref GlobalPosition __0,ref bool __1,
+            bool __2,bool __3)
         {
             if(!Gunship.Definition && !variant)return;
+            ref GlobalPosition toDestination=ref __0;
+            ref bool aimVelocity=ref __1;
+            bool ignoreCollisions=__2,runwayAlign=__3;
             var air=__instance.aircraft;
             if(!air || !air.definition || (air.definition!=Gunship.Definition && air.definition!=variant) || air.pilots==null || air.pilots.Length==0)return;
             var pilot=air.pilots[0];
@@ -165,23 +172,23 @@ namespace JP.MercatorVtol
         }
 
         // Keep the native hangar list intact. Evaluate the current session on
-        // each query so a previous offline mission cannot enable online spawns.
-        internal static bool LocalSession => GameManager.gameState==GameState.SinglePlayer ||
+        // each query, including the local client and the authoritative server.
+        internal static bool LocalSession => FamilyNet.Flying ||
             GameManager.gameState==GameState.Editor;
 
         static bool Family(UnitDefinition d) => d && (d==variant || d==Gunship.Definition ||
-            d==C75S.Definition || d==KC75.Definition);
+            d==C75S.Definition || KC75.IsTanker(d));
 
-        static void OfferOffline(ref AircraftDefinition[] __result)
+        static void OfferVariants(ref AircraftDefinition[] __result)
         {
             if(!LocalSession || !variant || __result==null || !__result.Contains(donor))return;
             var list=__result;
-            var extra=new[]{variant,Gunship.Definition,C75S.Definition,KC75.Definition}
+            var extra=new[]{variant,Gunship.Definition,C75S.Definition,KC75.Definition,KC75.TurboDefinition}
                 .Where(d=>d && !list.Contains(d)).ToArray();
             if(extra.Length>0)__result=list.Concat(extra).ToArray();
         }
 
-        static void AllowOffline(Hangar __instance,AircraftDefinition __0,ref bool __result)
+        static void AllowVariant(Hangar __instance,AircraftDefinition __0,ref bool __result)
         {
             if(Family(__0))
                 __result=LocalSession && donor && __instance.CanSpawnAircraft(donor);
@@ -223,7 +230,7 @@ namespace JP.MercatorVtol
                 copy.unitName=Label;
                 copy.code="C-75V";
                 copy.value=374;
-                copy.description="The C-75V delivers heavy cargo where runways are scarce. Twelve lift jets support vertical flight, and an optional dorsal rack carries aircraft. "+
+                copy.description="C-75V with 12 lift jets. Select Dorsal in the loadout. Hold Alt + O for 0.5 s per Q-4D. Release between launches. Fighters are cargo only. "+
                     "Clear the hangar before lift-off. Hold Flight Assist for VTOL or tap for manual lift. Use Alt + Up/Down to adjust lift power. Stabilize at 60% for Auto Hover.";
                 copy.aircraftParameters=parameters;
                 copy.unitPrefab=prefab;
@@ -254,6 +261,8 @@ namespace JP.MercatorVtol
                 try { C75S.Register(book,donor,new Harmony(Id)); }
                 catch(Exception error){instance.Logger.LogError(error);}
                 try { KC75.Register(book,donor); }
+                catch(Exception error){instance.Logger.LogError(error);}
+                try { KC75.Register(book,donor,turbo:true); }
                 catch(Exception error){instance.Logger.LogError(error);}
                 instance.Logger.LogInfo($"Registered {Label}, {JetBank.Total} lift jets, dry parts {copy.mass:F0} kg.");
             }

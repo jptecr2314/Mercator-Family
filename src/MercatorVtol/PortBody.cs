@@ -26,6 +26,14 @@ namespace JP.MercatorVtol
             state.open=cut;
         }
 
+        Renderer skin;
+        PortFinish[] pieces;
+        UnityEngine.Object mounted;
+        readonly List<Material> paints=new List<Material>(4);
+        MaterialPropertyBlock properties;
+        float nextCheck;
+        Material active;
+
         void LateUpdate()
         {
             if(!plane || !panel || plane.weaponManager==null)return;
@@ -33,14 +41,35 @@ namespace JP.MercatorVtol
             if(sets==null || slot>=sets.Length || sets[slot].hardpoints.Count==0)return;
             var current=panel.sharedMesh;
             if(current!=solid && current!=open)return;
-            var want=sets[slot].hardpoints[0].GetSpawnedPrefab()?open:solid;
+            var mount=sets[slot].hardpoints[0].GetSpawnedPrefab();
+            var want=mount?open:solid;
             if(current!=want)panel.sharedMesh=want;
+            if(!mount){mounted=null;pieces=null;return;}
+            if(mounted!=mount){
+                mounted=mount;
+                pieces=mount.GetComponentsInChildren<PortFinish>(true);
+                skin=panel.GetComponent<Renderer>();
+                nextCheck=0;
+            }
+            if(!skin)return;
+            if(active==skin.sharedMaterial && Time.unscaledTime<nextCheck)return;
+            active=skin.sharedMaterial;
+            nextCheck=Time.unscaledTime+.24f;
+            skin.GetSharedMaterials(paints);
+            bool block=skin.HasPropertyBlock();
+            if(block){
+                properties??=new MaterialPropertyBlock();
+                skin.GetPropertyBlock(properties);
+                if(properties.isEmpty && pieces.Length>0 && pieces[0])skin.GetPropertyBlock(properties,pieces[0].source);
+            }
+            foreach(var item in pieces)if(item&&item.source<paints.Count)
+                item.Apply(paints[item.source],block?properties:null);
         }
 
         // Split only triangles around the port. For each oriented edge of the
         // convex opening keep the exterior polygon, pass its interior on, and
         // discard only the common interior. Preserve mirroring, UVs and shading.
-        static Mesh Cut(Mesh src,Matrix4x4 toGun,Vector3[] outline,string name)
+        internal static Mesh Cut(Mesh src,Matrix4x4 toGun,Vector3[] outline,string name,List<int>[] lid=null)
         {
             var xyz=new List<Vector3>(src.vertices);
             var local=xyz.ConvertAll(toGun.MultiplyPoint3x4);
@@ -72,6 +101,7 @@ namespace JP.MercatorVtol
             var outside=new List<int>(32);
             for(int s=0;s<faces.Length;s++)
             {
+                if(lid!=null)lid[s]=new List<int>();
                 var indices=src.GetTriangles(s);
                 var output=faces[s]=new List<int>(indices.Length+512);
                 for(int k=0;k<indices.Length;k+=3)
@@ -111,11 +141,21 @@ namespace JP.MercatorVtol
                         }
                         (inside,poly)=(poly,inside);
                     }
-                    if(poly.Count>=3)removed++;
+                    if(poly.Count>=3){
+                        removed++;
+                        if(lid!=null)for(int j=2;j<poly.Count;j++){
+                            int a0=poly[0],b0=poly[j-1],c0=poly[j];
+                            if(local[a0].z<-.14f||local[b0].z<-.14f||local[c0].z<-.14f){
+                                output.Add(a0);output.Add(b0);output.Add(c0);
+                            }else{
+                                lid[s].Add(a0);lid[s].Add(b0);lid[s].Add(c0);
+                            }
+                        }
+                    }
                 }
             }
             if(removed==0)throw new InvalidOperationException("No skin at "+name);
-            var mesh=new Mesh{name=name+" AC75 open",indexFormat=xyz.Count>=65535?IndexFormat.UInt32:IndexFormat.UInt16};
+            var mesh=new Mesh{name=name+(lid==null?" AC75 open":" fuel opening"),indexFormat=xyz.Count>=65535?IndexFormat.UInt32:IndexFormat.UInt16};
             mesh.SetVertices(xyz);
             if(normals.Count>0)mesh.SetNormals(normals);
             if(tangents.Count>0)mesh.SetTangents(tangents);

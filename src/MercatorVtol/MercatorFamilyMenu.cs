@@ -39,8 +39,11 @@ namespace JP.MercatorVtol
             internal AircraftSelectionButton View;
         }
 
-        internal static void Install(Harmony harmony)
+        private static BepInEx.Configuration.ConfigEntry<bool> tankerOnly;
+        internal static void Install(Harmony harmony,BepInEx.Configuration.ConfigFile config)
         {
+            tankerOnly=config.Bind("Inventory","Tanker only",false,
+                "Show only C-75 and both KC-75 models in your variant picker after restart. All variants remain registered for missions and multiplayer.");
             harmony.CreateClassProcessor(typeof(InitializePatch)).Patch();
             harmony.CreateClassProcessor(typeof(RefreshPatch)).Patch();
         }
@@ -57,7 +60,7 @@ namespace JP.MercatorVtol
                 nativeTooltip = nextTooltip;
             }
 
-            foreach (string key in new[] { "CargoJet1", Mercator.Key, Gunship.Key, C75S.Key, KC75.Key })
+            foreach (string key in new[] { "CargoJet1", Mercator.Key, Gunship.Key, C75S.Key, KC75.Key, KC75.TurboKey })
             {
                 var model = buttons.FirstOrDefault(b => b.definition?.jsonKey == key);
                 if (model != null)
@@ -89,6 +92,10 @@ namespace JP.MercatorVtol
             foreach (var model in models)
                 if (model != family)
                     model.transform.SetParent(backend.transform, false);
+            // Filter local tiles and totals together. Keep every native button
+            // alive in the backend so mission, inventory and network IDs agree.
+            if (tankerOnly.Value && models.Any(m => KC75.IsTanker(m.definition)))
+                models.RemoveAll(m => m != family && !KC75.IsTanker(m.definition));
             ((Text)Label.GetValue(family)).text = "C-75";
             var toggle = family.GetComponent<Button>();
             toggle.onClick = new Button.ButtonClickedEvent();

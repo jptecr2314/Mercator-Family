@@ -13,7 +13,7 @@ namespace JP.MercatorVtol
     internal static class DorsalMenu
     {
         const string Name="Mercator dorsal transport";
-        static readonly string[] Types={"SmallFighter1","Fighter1","JP_FS20_A","JP_FS20_AHS",
+        internal static readonly string[] Types={"SmallFighter1","Fighter1","JP_FS20_A","JP_FS20_AHS",
             "JP_FS20_CTOL","JP_FS20_CHS","JP_FS20_T","JP_FS20_NA",DorsalRack.Hammerhead};
         static Player pilot;
         static AircraftDefinition pending;
@@ -61,7 +61,7 @@ namespace JP.MercatorVtol
             if(!strip)return;
             var old=strip.Find(Name);
             if(old){old.gameObject.SetActive(false);old.name+=" retired";Object.Destroy(old.gameObject);}
-            if(GameManager.gameState!=GameState.SinglePlayer || !___aircraft || ___aircraft.definition.jsonKey!=Mercator.Key ||
+            if(!FamilyNet.Flying || !___aircraft || ___aircraft.definition.jsonKey!=Mercator.Key ||
                 !___liveryDropdown || ___aircraft.networked)return;
 
             var choices=Encyclopedia.i.aircraft.Where(d=>d && d.unitPrefab && d.mass>0 && Types.Contains(d.jsonKey))
@@ -87,8 +87,8 @@ namespace JP.MercatorVtol
             option.ClearOptions();
             var labels=new List<string>{"Dorsal   /   None"};
             labels.AddRange(choices.Select(d=>d.jsonKey==DorsalRack.Hammerhead
-                ? $"4× {d.code} Hammerhead  +{DorsalRack.DryMass(d)*.001f:F1} t"
-                : $"Dorsal   /   {d.code}   +{d.mass*.001f:F1} t"));
+                ? $"4× {d.code} · Alt + O · +{DorsalRack.DryMass(d)*.001f:F1} t"
+                : $"{d.code} · Carry only · +{d.mass*.001f:F1} t"));
             option.AddOptions(labels);
             option.SetValueWithoutNotify(choices.IndexOf(rack.Payload)+1);
             option.interactable=true;
@@ -105,7 +105,7 @@ namespace JP.MercatorVtol
         static void Depart(Aircraft ___previewAircraft,Player ___localPlayer)
         {
             pending=null; pilot=null;
-            if(GameManager.gameState!=GameState.SinglePlayer || !___previewAircraft ||
+            if(!FamilyNet.Flying || !___previewAircraft ||
                 !___previewAircraft.TryGetComponent<DorsalRack>(out var rack) || !rack.Payload)return;
             pending=rack.Payload; pilot=___localPlayer; until=Time.realtimeSinceStartup+30;
         }
@@ -116,9 +116,9 @@ namespace JP.MercatorVtol
             var type=pending;
             pending=null; pilot=null;
             if(!__0 || __0.definition.jsonKey!=Mercator.Key || Time.realtimeSinceStartup>until ||
-                GameManager.gameState!=GameState.SinglePlayer)return;
-            var rack=__0.gameObject.AddComponent<DorsalRack>();
-            rack.Load(type);
+                !FamilyNet.Flying)return;
+            if(FamilyNet.Online)FamilyNet.ChooseRack(__0,type);
+            else __0.gameObject.AddComponent<DorsalRack>().Load(type);
         }
     }
 }

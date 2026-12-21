@@ -29,7 +29,7 @@ try {
         $contents=$pe.GetSectionData($directory.RelativeVirtualAddress)
         $resources=[ordered]@{}
         $maps=[ordered]@{Body=512; Shell=256; Steel=128; Slide=256; Seal=128; Cloth=128; Hose=128}
-        $inputs=@{'BuddyFinish.bin'="$built/work/BuddyFinish.bin"}
+        $inputs=@{'AC75.Madgms35'="$PSScriptRoot/paint/Madgms35.json";'BuddyFinish.bin'="$built/work/BuddyFinish.bin"}
         foreach ($paint in 'Blade','Cowl','Mantlet','Strut') { $inputs["AC75.$paint"]="$PSScriptRoot/paint/$paint.png" }
         foreach ($token in $md.ManifestResources) {
             $row=$md.GetManifestResource($token)
@@ -43,6 +43,16 @@ try {
             $bytes=$reader.ReadBytes($length)
             $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
             if ($hash -ne (Get-FileHash -LiteralPath $inputs[$name]).Hash) {throw "Resource mismatch $name"}
+            if ($name -ceq 'AC75.Madgms35') {
+                $parts = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+                if ($parts.Count -ne 7) {throw 'Unexpected MADGMS elevation assembly'}
+                foreach ($part in $parts) {
+                    $n = $part.vertices.Count / 3
+                    if ($part.kind -cne 'pitch' -or $part.vertices.Count % 3 -or $part.normals.Count -ne 3*$n -or
+                        $part.uv.Count -ne 2*$n -or $part.triangles.Count % 3 -or
+                        @($part.triangles | Where-Object {$_ -lt 0 -or $_ -ge $n}).Count) {throw 'Invalid MADGMS part'}
+                }
+            }
             if ($name -ceq 'BuddyFinish.bin') {
                 $source=[IO.MemoryStream]::new($bytes,$false)
                 $z=[IO.Compression.DeflateStream]::new($source,[IO.Compression.CompressionMode]::Decompress)

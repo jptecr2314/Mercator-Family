@@ -60,11 +60,11 @@ namespace JP.MercatorVtol
             origin.rotation=plane.rotation;
             var unit=origin.gameObject.AddComponent<KCHose>();
             unit.owner=owner;
+            if(index==4){unit.BuildBoom();return unit;}
             // Starboard probes put the nose to port of each hose. On both wings
             // the port reel leads, so the longer hose trails clear to starboard.
             // Compensate for the 3.4 m sweep between the two fairleads.
             unit.reach=index switch {0=>39,1=>15,2=>18,3=>36,_=>26};
-            bool centre=index==4;
             var basePod=new AcMesh();
             basePod.Turn(Cowl,32,(-.23f,.24f),(-.14f,.36f),(.08f,.387f),(.4f,.41f),(1.92f,.39f),(2.52f,.33f),(2.9f,.21f),(3.05f,.08f),(3.09f,0));
             foreach(float z in new[]{.14f,.46f,1.88f,2.24f})basePod.Collar(Barrel,z,z>2?.369f:.41f,.035f,.004f);
@@ -83,19 +83,13 @@ namespace JP.MercatorVtol
                     return new Vector3(s.width*Mathf.Cos(a)*(1-.24f*Mathf.Sin(a)),s.y,s.centreZ-s.chord*Mathf.Sin(a));
                 },(u,k)=>new Vector2(2*u,sections[k].y));
             }
-            if(!centre){
                 Shoe(Plate,(.18f,.32f,1.36f,1.28f),(.39f,.25f,1.31f,1.18f),(.53f,.18f,1.24f,.96f),
                     (.98f,.15f,.82f,.73f),(1.1f,.165f,.72f,.67f),(1.2f,.235f,.65f,.74f),(1.39f,.3f,.61f,.77f));
                 Shoe(Barrel,(.425f,.234f,1.3f,1.14f),(.453f,.224f,1.29f,1.12f));
-            }else{
-                Shoe(Plate,(.16f,.44f,1.17f,1.59f),(.4f,.39f,1.06f,1.42f),(.53f,.4f,1,1.4f),
-                    (.64f,.52f,.96f,1.53f),(.81f,.61f,.91f,1.58f),(.94f,.64f,.88f,1.65f));
-            }
             foreach(int i in new[]{-1,1}){
                 for(int j=0;j<6;j++)basePod.Block(Inlet,new Vector3(i*.392f,-.06f,1.05f+j*.108f),new Vector3(.026f,.15f,.04f),.005f);
             }
             var fairing=basePod.Attach(origin,"KC-75 hose reel").transform;
-            if(centre)fairing.localRotation=Quaternion.Euler(23,0,0);
             unit.outlet=Joint(fairing,"Fairlead");
             unit.outlet.localPosition=Vector3.back*.24f;
             unit.head=Receiver.BuddyVisual.Basket(origin);

@@ -21,7 +21,11 @@ function Test-InputHash([string]$File,[string]$Expected) {
         throw "Unexpected build input $File. See BUILD.md for the tested versions."
     }
 }
-Test-InputHash "$managed/Assembly-CSharp.dll" '04AF2C0AA7544D3F8502FB5A69D18ABDCC4F261CC26978E0A2918D0FBAFCA915'
+$gameHash=(Get-FileHash -LiteralPath "$managed/Assembly-CSharp.dll" -Algorithm SHA256).Hash
+if ($gameHash -notin @(
+    '04AF2C0AA7544D3F8502FB5A69D18ABDCC4F261CC26978E0A2918D0FBAFCA915', # 27525286
+    '716C1218C0DE83DA54AED06AE0A4919E8BBAD53916B88112AF3E221C90EB73F6'  # 27560655
+)) {throw 'Unrecognized Assembly-CSharp.dll. See BUILD.md for the tested Steam builds.'}
 Test-InputHash "$core/BepInEx.dll" '780F175821781C14FDC349BF214603B7BAB594AC556AECB1F6679B80248133F0'
 Test-InputHash "$core/0Harmony.dll" '1A21CC03424FC82C3DD1346905D16494536B9595AE4162228D99FB7C285C1031'
 Test-InputHash $csc 'C9B43DB498213E8E8CA5D7E03A25DEFDDA2031D5E025553B8EB9773F79EBD226'
@@ -39,6 +43,7 @@ if ($LASTEXITCODE) {throw 'Receiver paint compiler failed'}
 & "$work/BakeFinish.exe" "$work/BuddyFinish.bin"
 if ($LASTEXITCODE) {throw 'Receiver paint failed'}
 $refs += "/resource:$work/BuddyFinish.bin,BuddyFinish.bin"
+$refs += "/resource:$PSScriptRoot/paint/Madgms35.json,AC75.Madgms35"
 $src = foreach ($folder in 'MercatorVtol','Receiver','Shared') {
     (Get-ChildItem -LiteralPath "$PSScriptRoot/src/$folder" -File -Filter '*.cs' | Sort-Object Name).FullName
 }

@@ -29,15 +29,15 @@ namespace JP.MercatorVtol
         static void UpdateQueues(){
             if(!AI)return;
             foreach(var a in UnitRegistry.allAircraft){
-                if(!Receiver(a)||!Fit(a)||!EligibleBot(a)||a.GetFuelLevel()<=.16f||a.GetFuelLevel()>.38f||
+                if(!Receiver(a)||!KCPort.Existing(a)||!Fit(a)||!EligibleBot(a)||a.GetFuelLevel()<=.16f||a.GetFuelLevel()>.38f||
                     hold.ContainsKey(a)||Reserved(a)||KCPort.Busy.Contains(a)||KCBridge.Cooling(a)||KCBridge.Occupied(a))continue;
                 Choose(a)?.Enqueue(a);
             }
         }
         internal static void Update(){
-            if(!ActiveWorld){
+            if(!ActiveWorld||!FamilyNet.Authority){
                 foreach(var j in flights)j.End();
-                flights.Clear();hold.Clear();exits.Clear();next=0;return;
+                requests.Clear();departures.Clear();flights.Clear();hold.Clear();exits.Clear();next=0;return;
             }
             if(Time.timeScale<=0||Time.time<next)return;
             next=Time.time+.25f;
@@ -47,12 +47,13 @@ namespace JP.MercatorVtol
                 j.End();flights.RemoveAt(i);
             }
             foreach(var a in UnitRegistry.allAircraft){
-                if(!a||!a.definition||a.definition.jsonKey!=KC75.Key||!Live(a))continue;
+                if(!a||!a.definition||!KC75.IsTanker(a.definition)||!Live(a))continue;
                 var u=a.GetComponent<KCTransfer>();
                 if(u&&u.isActiveAndEnabled&&Donor(u)==null)flights.Add(new Flight(u));
             }
             foreach(var a in hold.Keys.Where(a=>!a||Time.time>=hold[a]).ToArray())hold.Remove(a);
             foreach(var a in exits.Keys.Where(a=>!Bot(a)||!Air(a)||Danger(a)||Time.time>=exits[a].until).ToArray())exits.Remove(a);
+            TickCalls();
             if(flights.Count==0)return;
             UpdateQueues();
             foreach(var j in flights)j.Tick();
@@ -76,17 +77,20 @@ namespace JP.MercatorVtol
         {
             internal readonly KCTransfer unit;
             internal readonly Aircraft d;
-            internal readonly KCHose hose;
+            internal KCHose hose;
             internal readonly Dictionary<Aircraft,Holding> queue=new Dictionary<Aircraft,Holding>();
             internal Aircraft r;
             internal bool clear,trailing;
             internal bool Available=>unit&&unit.isActiveAndEnabled&&unit.Available&&!unit.Paused&&
-                d.radarAlt>350&&hose&&hose.Live&&!Danger(d)&&Time.time>=unit.suspendUntil&&
-                (Human(d)?unit.Offering&&LocalPilot(d):Bot(d));
-            internal bool Active=>r||queue.Count>0;
+                d.radarAlt>350&&(r? hose&&hose.Live:unit.arms.Any(h=>h&&h.Live))&&!Danger(d)&&Time.time>=unit.suspendUntil&&
+                (Human(d)?unit.Offering&&(LocalPilot(d)||FamilyNet.RemotePilot(d)):Bot(d));
+            // An unarmed KC-75 otherwise spends 15 s without a target and the
+            // native combat pilot starts landing before anyone can call it.
+            bool patrolling,climbing;
+            internal bool Active=>climbing||patrolling||r||queue.Count>0;
             internal bool Steady=>Air(d)&&Mathf.Abs(d.transform.right.y)<(station.Active?.39f:.14f)&&
                 Mathf.Abs(Vector3.Dot(d.rb.angularVelocity,d.transform.forward))<.12f&&
-                Mathf.Abs(d.rb.linearVelocity.y)<7&&d.rb.linearVelocity.magnitude>113&&d.rb.linearVelocity.magnitude<212;
+                Mathf.Abs(d.rb.linearVelocity.y)<7&&InBand(d,r);
             readonly Station station=new Station();
             readonly Guide lead=new Guide(),wing=new Guide();
             Vector3 track,exitOffset,trim;
@@ -102,6 +106,7 @@ namespace JP.MercatorVtol
                 KCBridge.Take(a);
                 queue.Add(a,new Holding{slot=slot});
                 if(!r&&queue.Count==1){
+                    patrolling=false;
                     track=Flat(d.rb.linearVelocity);
                     altitude=Mathf.Clamp(d.transform.GlobalPosition().y,2100,5000);
                     lead.Reset();station.Leave();
@@ -110,17 +115,17 @@ namespace JP.MercatorVtol
             internal void End(){
                 if(!ReferenceEquals(r,null))Clear("OFF STATION");
                 foreach(var a in queue.Keys)if(a){
-                    if(ActiveWorld)Pause(a,10);
+                    if(ActiveWorld){Pause(a,10);Reply(a,"TANKER OFF STATION");}
                     KCPort.Set(KCPort.Fitted(a),false);
                 }
-                queue.Clear();station.Leave();trailing=false;
+                queue.Clear();station.Leave();climbing=trailing=patrolling=false;
             }
             internal void Clear(string reason){
                 if(hose&&hose.target&&hose.target==r)hose.Drop();
                 KCPort.Set(probe?probe:KCPort.Fitted(r),false);
                 if(r){
                     if(ActiveWorld)Pause(r,wet?90:25);
-                    if(LocalPilot(d)||LocalPilot(r))Tell(reason);
+                    Reply(d,reason);Reply(r,reason);
                     if(ActiveWorld&&Bot(r)&&Air(r)&&!Danger(r)&&Air(d)&&
                        (r.transform.position-d.transform.position).sqrMagnitude<180*180){
                         var f=Flat(d.rb.linearVelocity);
@@ -133,7 +138,7 @@ namespace JP.MercatorVtol
                 wet=final=joining=trailing=clear=false;lostAt=0;nextSlot=Time.time+10;wing.Reset();
             }
             bool Suitable(Aircraft a)=>Fit(a)&&a.NetworkHQ==d.NetworkHQ&&!Danger(a)&&
-                (Human(a)?LocalPilot(a):AI&&Bot(a)&&a.GetFuelLevel()>.13f);
+                (Human(a)?LocalPilot(a)||FamilyNet.RemotePilot(a):AI&&Bot(a)&&a.GetFuelLevel()>.13f);
             float PriorityOf(Aircraft a)=>a.GetFuelLevel()-(Human(a)?.16f:0f)
                 -Mathf.Min(.25f,(Time.time-queue[a].entered)*.0015f)
                 +Mathf.Min(.04f,Vector3.Distance(d.transform.position,a.transform.position)*.00001f);
@@ -142,23 +147,46 @@ namespace JP.MercatorVtol
                     End();lastHuman=Human(d);
                     unit.Paused=unit.Manual=unit.Offering=unit.Commanded=false;return;
                 }
+                // After native takeoff, the unarmed combat pilot can start RTB
+                // before reaching the 350 m service gate. Climb without accepting contacts.
+                if(!lastHuman&&!r&&queue.Count==0&&!patrolling&&Bot(d)&&!Danger(d)&&
+                   d.radarAlt<=350&&unit.Available&&!unit.Paused&&Time.time>=unit.suspendUntil){
+                    if(!climbing){track=Flat(d.rb.linearVelocity);lead.Reset();climbing=true;}
+                    return;
+                }
+                climbing=false;
                 if(!Available){if(Active||!ReferenceEquals(r,null))End();return;}
                 float now=Time.time;
                 foreach(var a in queue.Keys.Where(a=>!Suitable(a)||now-queue[a].entered>300||KCBridge.Occupied(a)).ToArray()){
                     queue.Remove(a);
-                    if(a){KCPort.Set(KCPort.Fitted(a),false);Pause(a,25);}
+                    if(a){KCPort.Set(KCPort.Fitted(a),false);Pause(a,25);Reply(a,"QUEUE EXPIRED");}
                 }
                 if(!r&&!ReferenceEquals(r,null))Clear("LOST");
-                if(!r&&now>=nextSlot&&!hose.target&&queue.Count!=0){
-                    r=queue.Keys.OrderBy(PriorityOf).First();
+                if(!r&&now>=nextSlot&&queue.Count!=0){
+                    var next=queue.Keys.OrderBy(PriorityOf).First();
+                    var port=unit.arms[JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(next)?4:0];
+                    if(!port||!port.Live||port.target)return;
+                    hose=port;r=next;
                     queue.Remove(r);assigned=now;clear=!unit.Manual;
                     if(!lastHuman&&station.SafeJoin(r)&&(r.transform.position-d.transform.position).sqrMagnitude>6000*6000){
                         station.Leave();joining=true;
                         altitude=Mathf.Clamp(r.transform.GlobalPosition().y,2100,5000);
                     }
-                    Debug.Log("[Mercator] assigned "+r.definition.code+" to KC-75 centre");
+                    Debug.Log("[Mercator] assigned "+r.definition.code+(hose.Boom?" to KC-75 boom":" to KC-75 left inner"));
                 }
-                if(!r)return;
+                if(!r){
+                    // Only take over a live, available AI in its combat state.
+                    // Taxi, takeoff, landing, threats and reserve remain native.
+                    if(!lastHuman && queue.Count==0 && !patrolling){
+                        track=Flat(d.rb.linearVelocity);
+                        if(track.sqrMagnitude<.5f)return;
+                        altitude=Mathf.Clamp(d.transform.GlobalPosition().y,2100,5000);
+                        lead.Reset();
+                        station.Begin(d);
+                        patrolling=station.Active;
+                    }
+                    return;
+                }
                 if(!Suitable(r)||(!wet&&now-assigned>280)||now-assigned>570||KCBridge.Occupied(r)){Clear("BREAKAWAY");return;}
                 float distance=Vector3.Distance(r.transform.position,d.transform.position);
                 if(joining){
@@ -173,7 +201,7 @@ namespace JP.MercatorVtol
                     if(!joining&&(hose.Flowing||edge||now-assigned>65))station.Begin(d);
                 }
                 if(hose.target==r&&hose.Flowing)wet=true;
-                if(r.GetFuelLevel()>=(Human(r)?.998f:.82f)||(wet&&!hose.Flowing)){Clear(hose.Flowing?"TRANSFER COMPLETE":"DISCONNECT");return;}
+                if(r.GetFuelLevel()>=(Human(r)?.998f:.82f)||(wet&&!hose.HoldingContact)){Clear(hose.Flowing?"TRANSFER COMPLETE":"DISCONNECT");return;}
                 if(!Steady&&distance<1500&&(lastHuman||distance<200)){
                     if(lostAt==0)lostAt=now;
                     if(now-lostAt>35){Clear("UNSTABLE");return;}
@@ -181,7 +209,9 @@ namespace JP.MercatorVtol
                 if(distance<90&&!Steady){Clear("BREAKAWAY / HOLD LEVEL");return;}
                 if(!unit.Manual&&distance<1100&&Steady)trailing=true;
                 if(!unit.Manual&&!Steady&&distance>110&&!wet)trailing=false;
-                if(distance<145&&Deploy(unit)&&clear){
+                // Start extension as the receiver enters the director's range.
+                // The physical contact checks still run at the basket or boom.
+                if(distance<DirectorRange&&Deploy(unit)&&clear){
                     probe=KCPort.Find(r);
                     if(!KCPort.Intact(probe)){Clear("PROBE UNAVAILABLE");return;}
                     KCPort.Set(probe,true);
@@ -193,11 +223,24 @@ namespace JP.MercatorVtol
                 var f=Flat(v);
                 if(a==d){
                     if(lastHuman)return false;
+                    if(climbing){
+                        float rise=Mathf.Clamp((v.magnitude-80)*.65f,5,26);
+                        lead.Aim(d,track*160+Vector3.up*rise,false,15);
+                        return true;
+                    }
                     var climb=Mathf.Clamp((altitude-d.transform.GlobalPosition().y)*.16f,-12,25);
                     if(d.radarAlt<650)climb=30;
                     float bank=55;
                     var course=station.Active?station.Course(d,f,out bank):track;
-                    lead.Aim(d,course*(joining?210:160)+Vector3.up*climb,false,bank);
+                    int cruise=ServiceSpeed(r);
+                    // Slow before rendezvous. Limit roll and climb demand on the slow leg.
+                    if(cruise<160&&!joining){
+                        bank=Mathf.Min(bank,12);
+                        // The heavy aircraft lags a pitch change at low speed. The fast-leg
+                        // altitude gain induces a growing climb/descent cycle here.
+                        climb=d.radarAlt<650?15:Mathf.Clamp((altitude-d.transform.GlobalPosition().y)*.0375f,-3,3);
+                    }
+                    lead.Aim(d,course*(joining?210:cruise)+Vector3.up*climb,false,bank);
                     return true;
                 }
                 if(!r||!Air(d)||Danger(d)||!hose.isActiveAndEnabled||(lastHuman&&!unit.Offering))return false;
@@ -220,7 +263,7 @@ namespace JP.MercatorVtol
                     var cross=gap-axis*axial;
                     if(hose.Flowing){
                         if(exitOffset==Vector3.zero)exitOffset=d.transform.InverseTransformDirection(hose.head.position-origin);
-                        // Keep the centre reel near mid-stroke through a turn. The outer
+                        // Keep the wing reel near mid-stroke through a turn. The outer
                         // 32 cm are breakaway margin, not a position target.
                         gap=d.transform.TransformDirection(exitOffset+Vector3.forward*2.05f)+origin-tip;
                         if(station.Active)trim=Vector3.MoveTowards(trim,Vector3.zero,Time.fixedDeltaTime*.35f);

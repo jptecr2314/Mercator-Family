@@ -4,7 +4,7 @@ using JP.MercatorVtol.Receiver;
 namespace JP.MercatorVtol
 {
     // One independent reel. The Buddy solver stores offsets relative to the fairlead.
-    public sealed class KCHose : MonoBehaviour
+    public sealed partial class KCHose : MonoBehaviour
     {
         public UnitPart owner;
         public Transform outlet,head;
@@ -37,10 +37,10 @@ namespace JP.MercatorVtol
         Renderer band;
         float spread=-1,takeUp,settle,tick;
         bool entered,behind,connected;
-        public float PaidLength=>cable.Length;
-        public float Path=>cable.Path;
+        public float PaidLength=>Boom?head.localPosition.magnitude:cable.Length;
+        public float Path=>Boom?PaidLength:cable.Path;
         public float Pull=>cable.Pull;
-        public Vector3 Offset(int index)=>cable.P[index];
+        public Vector3 Offset(int index)=>Boom?(head.position-outlet.position)*(index/(float)N):cable.P[index];
         public int Segments=>N;
         void Spread(float radius){
             if(radius==spread)return;
@@ -62,7 +62,41 @@ namespace JP.MercatorVtol
                 ribs[i]=child;spokes[i++]=Vector3.ProjectOnPlane(child.localPosition,Vector3.forward).normalized;
             }
         }
+        internal void Display(Aircraft donor,Aircraft partner,FamilyFrame f){
+            if(!Live||f.x<=0){Stow();return;}
+            if(Boom)band=indicator;
+            else if(line==null)Prepare();
+            if(!head.gameObject.activeSelf)head.gameObject.SetActive(true);
+            if(target!=partner){
+                if(target)Drop();
+                target=partner;
+                probe=null;
+            }
+            if(target&&!probe)probe=KCPort.Find(target);
+            if(probe)KCPort.Set(probe,true);
+            SessionKg=f.z;Delivered=f.w;entered=(f.bits&256)!=0;
+            Flowing=connected=(f.bits&512)!=0 && partner && probe;
+            band.sharedMaterial=BuddyVisual.Lamp(Flowing);
+            var root=outlet.position;
+            var end=Flowing?ProbeTip:root+donor.transform.TransformDirection(f.a);
+            if(Boom){
+                PoseBoom(transform.InverseTransformDirection(end-root));
+                SetFins(f.b.x,f.b.y);
+                return;
+            }
+            var axis=donor.transform.TransformDirection(f.b);
+            head.position=end;
+            head.rotation=Quaternion.LookRotation(axis,donor.transform.up);
+            socket.rotation=head.rotation;
+            Spread(Mathf.Lerp(.265f,1,Mathf.SmoothStep(0,1,f.y/3)));
+            for(int i=0;i<=N;i++){
+                float t=(float)i/N;
+                cable.P[i]=(end-root+axis*BuddyCable.Head)*t-Vector3.up*(t*(1-t)*f.y*.14f);
+            }
+            line.Draw(root,cable.P,donor.transform.up);
+        }
         internal void Offer(Aircraft a){
+            if(Boom!=FleetReceiver.Dorsal(a))return;
             probe=KCPort.Open(a);
             if(probe){SessionKg=0;target=a;}
         }
@@ -73,12 +107,18 @@ namespace JP.MercatorVtol
             }
             probe=null;target=null;settle=tick=0;
             entered=behind=connected=false;
+            alignmentLoss=0;correctingSkew=false;
             if(Flowing && band)band.sharedMaterial=BuddyVisual.Lamp(false);
             Flowing=false;
         }
         internal void Stow(){
             Drop();
             if(head && head.gameObject.activeSelf)head.gameObject.SetActive(false);
+            if(Boom&&spar&&head&&ram){
+                flight=default;
+                PoseBoom(Rest(0));
+                SetFins(0,0);
+            }
             line?.Hide();
             cable.Reset();takeUp=0;
         }
@@ -87,11 +127,12 @@ namespace JP.MercatorVtol
 
         internal void Step(KCTransfer system,float travel){
             if(!Live || travel<=0){Stow();return;}
-            if(line==null)Prepare();
+            if(!Boom&&line==null)Prepare();
             if(!head.gameObject.activeSelf)head.gameObject.SetActive(true);
             if(!target || travel<1 || !system.Eligible(target) || !KCPort.Intact(probe))Drop();
             float dt=Time.fixedDeltaTime;
             var donor=system.plane;
+            if(Boom){StepBoom(system,travel);return;}
             var origin=outlet.position;
             var axis=donor.transform;
             var velocity=donor.rb.GetPointVelocity(origin);
@@ -104,14 +145,15 @@ namespace JP.MercatorVtol
             var end=origin+cable.P[N]-forward*BuddyCable.Head;
             Vector3 bow=Vector3.zero,aim=Vector3.zero;
             if(target){
-                var tip=ProbeTip;
+                var tip=ProbeTip+FamilyNet.Lag(donor,target);
                 var delta=tip-end;
                 float depth=Vector3.Dot(delta,forward);
                 float radial=(delta-forward*depth).magnitude;
                 float speed=(target.rb.GetPointVelocity(tip)-velocity).magnitude;
                 bool aligned=Vector3.Dot(KCPort.Direction(probe),forward)>.73f;
                 aim=tip-origin+forward*BuddyCable.Head;
-                if(delta.sqrMagnitude>22*22 || (!connected && depth>.65f))Drop();
+                bool approaching=depth<0 && depth>=-65 && radial<=10;
+                if((delta.sqrMagnitude>22*22 && !approaching) || (!connected && depth>.65f))Drop();
                 else if(!connected){
                     var offset=end-(tip-target.transform.forward*2-target.transform.right*.6f);
                     var sideways=Vector3.ProjectOnPlane(offset,airflow.normalized);
@@ -147,10 +189,10 @@ namespace JP.MercatorVtol
             if(connected){
                 var tangent=(cable.P[N-1]-cable.P[N]).normalized;
                 var residual=cable.Pull*(tangent-airflow.normalized);
-                target.rb.AddForceAtPosition(Vector3.ClampMagnitude(residual,320f),ProbeTip);
+                if(target.LocalSim)target.rb.AddForceAtPosition(Vector3.ClampMagnitude(residual,320f),ProbeTip);
                 tick+=dt;
                 if(tick>=.1f){
-                    float sent=system.Pump(target,tick*12);
+                    float sent=system.Pump(target,tick*12f);
                     tick=0;
                     if(sent<=0)Drop();
                     else{
@@ -160,11 +202,11 @@ namespace JP.MercatorVtol
                     }
                 }
             }
-            donor.rb.AddForceAtPosition(cable.Reaction,origin);
+            if(donor.LocalSim)donor.rb.AddForceAtPosition(cable.Reaction,origin);
             forward=cable.Forward;
             Spread(Mathf.Lerp(.265f,1,Mathf.SmoothStep(0,1,length/3)));
-            head.position=connected?ProbeTip:origin+cable.P[N]-forward*BuddyCable.Head;
-            if(connected)cable.P[N]=head.position-origin+forward*BuddyCable.Head;
+            head.position=connected?ProbeTip+FamilyNet.Lag(donor,target):origin+cable.P[N]-forward*BuddyCable.Head;
+            if(connected && target.LocalSim)cable.P[N]=head.position-origin+forward*BuddyCable.Head;
             head.rotation=Quaternion.LookRotation(forward,axis.up);
             var direction=connected||guide?KCPort.Direction(probe):forward;
             socket.rotation=Quaternion.RotateTowards(socket.rotation,Quaternion.LookRotation(direction,head.up),dt*210);

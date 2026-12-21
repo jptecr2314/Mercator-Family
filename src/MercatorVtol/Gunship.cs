@@ -23,7 +23,7 @@ namespace JP.MercatorVtol
         {
             if(Encyclopedia.Lookup.ContainsKey(Key))throw new InvalidOperationException("AC-75 conflict");
             if(book.IndexLookup.OfType<UnitDefinition>().Any(d=>d && d.unitPrefab &&
-                d.unitPrefab.TryGetComponent<NetworkIdentity>(out var id) && (id.PrefabHash==PlaneId || id.PrefabHash==ShellId)))
+                d.unitPrefab.TryGetComponent<NetworkIdentity>(out var id) && (id.PrefabHash==PlaneId || (id.PrefabHash>=ShellId && id.PrefabHash<=0x6A75AC04))))
                 throw new InvalidOperationException("AC-75 network identity conflict");
             var storage=new GameObject(Key+" templates");
             storage.SetActive(false);
@@ -31,7 +31,7 @@ namespace JP.MercatorVtol
             var mounts=new List<WeaponMount>();
             var start=book.IndexLookup.Count;
             var copy=Object.Instantiate(donor);
-            MissileDefinition projectile=null;
+            var shells=new List<MissileDefinition>();
             try
             {
                 var obj=Object.Instantiate(donor.unitPrefab,storage.transform,false);
@@ -43,7 +43,7 @@ namespace JP.MercatorVtol
                 copy.unitName=p.aircraftName=Label;
                 copy.code="AC-75";
                 copy.value=352;
-                copy.description="The AC-75 is a six-propfan gunship built for sustained fire support. Three stations on the left side can carry an autocannon, a medium cannon and a 120 mm howitzer. "+
+                copy.description="The AC-75 is a six-propfan gunship built for sustained fire support. Three stations on the left side can carry an autocannon, a medium cannon and a 120 mm howitzer, 155 mm railgun or 155 mm artillery piece. "+
                     "Orbit to the left and use the EO/IR tracker to keep targets below the port wing.";
                 copy.aircraftParameters=p;
                 copy.unitPrefab=obj;
@@ -58,16 +58,25 @@ namespace JP.MercatorVtol
                 // All new stores have their own lookup entries. Only read the stock catalog.
                 var native=plane.weaponManager.hardpointSets;
                 var weapons=book.weaponMounts.ToDictionary(m=>m.jsonKey);
-                var gx=native[1].weaponOptions.Single(m=>m && m.jsonKey=="Capacitor_20MJ_CJ1");
+                var forwardBay=MercatorMounts.Find(native,"weaponBay_FR","Capacitor_20MJ_CJ1");
+                var gx=forwardBay.weaponOptions.First(m=>m && m.jsonKey=="Capacitor_20MJ_CJ1");
                 var shell=book.missiles.Single(d=>d && d.name=="Shell_127mm_guided");
-                projectile=HowitzerRound(shell,storage.transform);
+                var projectile=HowitzerRound(shell,storage.transform);
+                shells.Add(projectile);
+                var round=book.missiles.Single(d=>d && d.name=="Shell_155mm_guided");
+                var tactical=book.missiles.Single(d=>d && d.name=="NuclearBomb1");
+                var artillery=Battery.Shell(round,shell,storage.transform,null);
+                shells.Add(artillery);
+                var special=Battery.Shell(round,shell,storage.transform,tactical);
+                shells.Add(special);
                 using var noseFit=new PortFit(obj.transform,"roof_F/cheek_L",new Vector3(-3.9651f,-.6566f,10.4777f),8.79,.365f,.497,-.718,.438,front:true);
                 using var midFit=new PortFit(obj.transform,"wingroot_L",new Vector3(-4.5792f,1.012f,-.0986f),.2925,.412f,.565,-.751,.476,middle:true);
                 using var aftFit=new PortFit(obj.transform,"wingroot_L/tailboom1_L",new Vector3(-4.6087f,.0559f,-11.45f),-8.205,.466f,.646,-.839,.512);
                 WeaponMount Store(string code,string donorKey,int caliber)
                 {
-                    var m=SideMount(weapons[donorKey],code,caliber,storage.transform,projectile,
-                        caliber==120?aftFit:caliber>=57?midFit:noseFit);
+                    var m=SideMount(weapons[donorKey],code,caliber,storage.transform,
+                        code=="AFT155N"?special:code=="AFT155"?artillery:projectile,
+                        caliber>=120?aftFit:caliber>=57?midFit:noseFit);
                     if(Encyclopedia.WeaponLookup.ContainsKey(m.jsonKey))throw new InvalidOperationException(m.jsonKey);
                     mounts.Add(m);
                     return m;
@@ -75,9 +84,13 @@ namespace JP.MercatorVtol
                 var small=Store("AUTO20","turret_20mm_rotary",20);
                 var twin=Store("AUTO25","Gunpod_25mm_flex",25);
                 var rotary=Store("AUTO30","turret_30mm_rotary",30);
+                var single=Store("AUTO35","Gunpod_25mm_flex",35);
                 var medium=Store("MID57","57mmSideMount",57);
                 var heavy=Store("MID76","76mmSideMount",76);
                 var aft=Store("AFT120","76mmSideMount",120);
+                var rail=Store("RAIL155","76mmSideMount",155);
+                var field=Store("AFT155","76mmSideMount",155);
+                var tac=Store("AFT155N","76mmSideMount",155);
                 HardpointSet Bay(string name,PortFit fit,int slot,params WeaponMount[] options)
                 {
                     var part=fit.Part;
@@ -96,26 +109,30 @@ namespace JP.MercatorVtol
                 }
                 // Eliminate the original cargo / drop bay exclusion rules only on this clone.
                 var power=new HardpointSet{name="Gun Bay / Power",precludingHardpointSets=new List<byte>(),
-                    weaponOptions=new List<WeaponMount>{null,gx},hardpoints=new List<Hardpoint>{native[1].hardpoints[1]}};
-                var fw=Bay("Gun Bay / Fwd",noseFit,0,small,twin,rotary);
+                    weaponOptions=new List<WeaponMount>{null,gx},hardpoints=new List<Hardpoint>{
+                        forwardBay.hardpoints.First(h=>h.transform && h.transform.name=="weaponBay_FR")}};
+                var fw=Bay("Gun Bay / Fwd",noseFit,0,small,twin,rotary,single);
                 var mid=Bay("Gun Bay / Mid",midFit,1,medium,heavy);
-                var rear=Bay("Gun Bay / Aft",aftFit,2,aft);
-                var sets=new[]{fw,mid,rear,power,native[3],native[4],native[6]};
+                var rear=Bay("Gun Bay / Aft",aftFit,2,aft,rail,field,tac);
+                var sets=new[]{fw,mid,rear,power}.Concat(MercatorMounts.External(native)).ToArray();
                 plane.weaponManager.hardpointSets=sets;
                 obj.AddComponent<GunBaySupply>();
+                obj.AddComponent<FlightPanel>();
                 // The C-75 cockpit uses a single collective indicator for the bay.
                 foreach(var group in new[]{fw,mid,rear})group.hardpoints[0].HardpointIndex=0;
-                Loadout Package(WeaponMount forward,WeaponMount centre)
+                Loadout Package(WeaponMount forward,WeaponMount centre,WeaponMount tail=null)
                 {
                     var load=new Loadout();
-                    foreach(var m in new[]{forward,centre,aft,gx,null,null,null})load.mounts.Add(new Loadout.Mount(m));
+                    foreach(var m in new[]{forward,centre,tail??aft,gx,null,null,null})load.mounts.Add(new Loadout.Mount(m));
                     load.DebugCopyRuntimeToInspector();
                     return load;
                 }
                 p.DefaultPlayerLoadout=Package(rotary,medium);
                 p.StandardLoadouts=new[]{
                     new StandardLoadout{Name="Gunship",loadout=Package(rotary,medium),FuelRatio=.38f},
-                    new StandardLoadout{Name="Heavy",loadout=Package(small,heavy),FuelRatio=.38f}};
+                    new StandardLoadout{Name="Heavy",loadout=Package(small,heavy),FuelRatio=.38f},
+                    new StandardLoadout{Name="Railgun",loadout=Package(rotary,medium,rail),FuelRatio=.35f},
+                    new StandardLoadout{Name="Artillery",loadout=Package(twin,heavy,field),FuelRatio=.35f}};
                 obj.SetActive(true);
                 copy.mass=obj.GetComponentsInChildren<UnitPart>(true).Sum(part=>part.mass);
                 var stats=donor.aircraftInfo;
@@ -128,10 +145,13 @@ namespace JP.MercatorVtol
                     book.weaponMounts.Add(m);
                     Encyclopedia.WeaponLookup.Add(m.jsonKey,m);
                 }
-                ((INetworkDefinition)projectile).LookupIndex=book.IndexLookup.Count;
-                book.IndexLookup.Add(projectile);
-                book.missiles.Add(projectile);
-                Encyclopedia.Lookup.Add(projectile.jsonKey,projectile);
+                foreach(var shot in shells)
+                {
+                    ((INetworkDefinition)shot).LookupIndex=book.IndexLookup.Count;
+                    book.IndexLookup.Add(shot);
+                    book.missiles.Add(shot);
+                    Encyclopedia.Lookup.Add(shot.jsonKey,shot);
+                }
                 ((INetworkDefinition)copy).LookupIndex=book.IndexLookup.Count;
                 book.IndexLookup.Add(copy);
                 book.aircraft.Add(copy);
@@ -147,7 +167,7 @@ namespace JP.MercatorVtol
                     book.weaponMounts.Remove(m);
                     Object.Destroy(m);
                 }
-                if(projectile)
+                foreach(var projectile in shells)
                 {
                     if(Encyclopedia.Lookup.TryGetValue(projectile.jsonKey,out var found) && found==projectile)Encyclopedia.Lookup.Remove(projectile.jsonKey);
                     book.missiles.Remove(projectile);
@@ -199,13 +219,15 @@ namespace JP.MercatorVtol
                 offset.localRotation=Quaternion.identity;
                 offset.localPosition=Vector3.zero;
             }
-            var info=Object.Instantiate(gun.info);
+            bool large=mm==155, rail=suffix=="RAIL155", nuclear=suffix=="AFT155N";
+            var native=large?Battery.Native(rail?"Railgun1":"Gun155mm_Guided"):null;
+            var info=Object.Instantiate(mm==35?Battery.Native("Gun35mm_Autocannon").info:large?native.info:gun.info);
             gun.info=m.info=info;
             info.name=m.jsonKey+"_Info";
-            info.weaponName=mm+" mm "+(howitzer?"Howitzer":mm==76?"Guided Cannon":mm==57?"Cannon":mm==25?"Autocannon":"Rotary");
+            info.weaponName=mm+" mm "+(howitzer?"Howitzer":mm==76?"Guided Cannon":mm==57?"Cannon":(mm==25||mm==35)?"Autocannon":"Rotary");
             info.shortName=mm+" mm";
-            int count=mm switch{20=>1500,25=>1000,30=>900,57=>180,76=>100,_=>40};
-            int mag=mm switch{57=>10,76=>10,120=>1,_=>count};
+            int count=large?(nuclear?6:rail?24:30):mm switch{20=>1500,25=>1000,30=>900,35=>360,57=>180,76=>100,_=>40};
+            int mag=large?1:mm switch{57=>10,76=>10,120=>1,_=>count};
             if(howitzer)
             {
                 Set(gun,"guidedProjectile",round);
@@ -217,23 +239,27 @@ namespace JP.MercatorVtol
                 info.description="Single-round autoloader. Guided high explosive shells.";
                 Set(round.unitPrefab.GetComponent<Missile>(),"info",info);
             }
+            if(large)Battery.Heavy(gun,native,info,round,rail,nuclear);
+            Battery.Sound(gun,mm);
             Set(gun,"startLoaded",true);
             Set(gun,"magazineCapacity",mag);
             Set(gun,"magazines",count/mag-1);
-            Set(gun,"reloadTime",howitzer?5f:mm==76?4f:3.6f);
+            Set(gun,"reloadTime",large?info.fireInterval:howitzer?5f:mm==76?4f:3.6f);
             Set(turret,"traverseRange",26f);
             Set(turret,"minElevation",-52f);
-            Set(turret,"maxElevation",2f);
+            float stop=mm<=35?20:mm<120?16:12;
+            Set(turret,"maxElevation",-stop);
+            gun.gameObject.AddComponent<PortStop>().minimum=stop;
             // Fixed to the mount, independent of traverse and elevation.
             var arc=new GameObject("Port field of fire").transform;
             arc.SetParent(m.prefab.transform,false);
             // The middle station sits almost inline with the inboard nacelle.
             // Leave room for the entire rotor swept disk on all three engines.
             bool underWing=mm==57 || mm==76;
-            arc.localRotation=Quaternion.Euler(underWing?34:mm<=30?36:32,0,0);
+            arc.localRotation=Quaternion.Euler(underWing?34:mm<=35?36:32,0,0);
             var cone=new FiringCone();
             Set(cone,"transform",arc);
-            Set(cone,"coneAngle",underWing?18f:mm<=30?16f:20f);
+            Set(cone,"coneAngle",underWing?18f:mm<=35?16f:20f);
             Set(turret,"firingCones",new[]{cone});
             Set(turret,"aimSafetyWeapon",gun);
             foreach(var station in (WeaponStation[])AccessTools.Field(typeof(Turret),"weaponStations").GetValue(turret))
@@ -241,10 +267,11 @@ namespace JP.MercatorVtol
             m.mountName=info.weaponName+"  ("+count+")";
             m.description=info.description;
             m.ammo=count;
-            m.emptyMass=howitzer?3750f:big?1600f:550f;
+            m.emptyMass=large?(rail?6300f:5100f):howitzer?3750f:big?1600f:550f;
             m.mass=m.emptyMass+count*info.massPerRound;
             m.GearSafety=m.GroundSafety=true;
-            Artillery.Housing(m.prefab.transform,turret,gun,mm,fit);
+            Artillery.Housing(m.prefab.transform,turret,gun,mm,fit,rail,nuclear);
+            gun.transform.localRotation=Quaternion.Euler(stop+5f,0,0);
             m.prefab.SetActive(true);
             return m;
         }

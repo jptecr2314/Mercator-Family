@@ -13,6 +13,9 @@ namespace JP.MercatorVtol
         public SprintFcs fcs;
         public Transform pivot,flame,glow;
         public Transform[] hazeOutlets;
+        public Turbofan core;
+        bool steering;
+        public bool Online=>steering && core && core.GetThrust()>0;
         public Vector2 Deflection {get;private set;}
         const float Hinge=-3.29f;
         internal const float NozzleScale=1.12f;
@@ -152,9 +155,16 @@ namespace JP.MercatorVtol
 
         internal void Steer(bool blocked)
         {
+            if(fcs && fcs.plane && !fcs.plane.LocalSim && FamilyNet.Online)return;
+            steering=!blocked && pivot && fcs;
             if(!pivot)return;
             var requested=!blocked && fcs?fcs.Mix(pivot):Vector2.zero;
             Deflection=blocked?Vector2.zero:Vector2.MoveTowards(Deflection,requested,SprintFcs.Rate*Time.fixedDeltaTime);
+            Pose(Deflection);
+        }
+        internal void Pose(Vector2 angle){
+            if(!pivot)return;
+            Deflection=Vector2.ClampMagnitude(angle,SprintFcs.Cone);
             Vector3 axis=new Vector3(-Deflection.y,Deflection.x,0);
             pivot.localRotation=axis.sqrMagnitude>1e-8f?Quaternion.AngleAxis(axis.magnitude,axis.normalized):Quaternion.identity;
             Align();

@@ -68,9 +68,10 @@ namespace JP.MercatorVtol
         }
         void OnGUI()
         {
-            if(!plane || !plane.LocalSim || !GameManager.IsLocalAircraft(plane) || GameManager.gameState!=GameState.SinglePlayer) return;
+            if(!plane || !plane.LocalSim || !GameManager.IsLocalAircraft(plane) || !FamilyNet.Flying) return;
             RefreshBindings();
-            var rect=new Rect(12,Screen.height*.29f,264,Hover && !Manual?98:75);
+            bool loaded=TryGetComponent<DorsalRack>(out var rack) && rack.Payload;
+            var rect=new Rect(12,Screen.height*.29f,264,(Hover && !Manual?98:75)+(loaded?22:0));
             GUI.Box(rect,Mode+(reheat>0?"   A/B":""));
             bool auto=Hover && !overrideAuto;
             float shown=Mathf.Clamp01(auto ? plane.GetInputs().throttle : transition ? Lift/(JetBank.Total*Rating) : Lever);
@@ -86,6 +87,7 @@ namespace JP.MercatorVtol
             GUI.Label(new Rect(rect.x+10,rect.y+49,248,22),Assisting?Guidance:transition?"Accelerate to 115 m/s":
                 auto?"Throttle 60% to hover":overrideAuto?$"Alt + Up/Down    Hold {hoverKey}  Auto":
                 plane.speed>=115f?"Lift assist below 115 m/s":$"Tap {hoverKey}  Manual    Hold {hoverKey}  VTOL");
+            if(loaded)GUI.Label(new Rect(rect.x+10,rect.yMax-25,248,22),rack.Cue);
             if(auto)GUI.Label(new Rect(rect.x+10,rect.y+71,248,22),AssistHint);
         }
         bool Sample()
@@ -118,9 +120,19 @@ namespace JP.MercatorVtol
             return true;
         }
 
+        internal void Mirror(float open,float force,float hot,Vector3 direction){
+            if(!plane||plane.LocalSim||banks==null)return;
+            Opening=Mathf.Clamp01(open); Lift=Mathf.Clamp(force,0,JetBank.Total*WetRating);
+            reheat=Mathf.Clamp01(hot);
+            var dir=transform.TransformDirection(direction.normalized);
+            foreach(var bank in banks)if(bank && bank.owner && !bank.owner.IsDetached()){
+                bank.SetPose(Opening);
+                for(int i=0;i<JetBank.Count;i++)bank.SetEngine(i,Lift/(JetBank.Total*WetRating),dir,reheat);
+            }
+        }
         void FixedUpdate()
         {
-            if(!plane || !plane.LocalSim || GameManager.gameState!=GameState.SinglePlayer || !Sample()) return;
+            if(!plane || !plane.LocalSim || !FamilyNet.Flying || !Sample()) return;
             float dt=Time.fixedDeltaTime;
             var inputs=plane.GetInputs();
             float throttle=Mathf.Clamp01(inputs.throttle);

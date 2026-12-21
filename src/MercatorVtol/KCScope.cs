@@ -108,25 +108,25 @@ namespace JP.MercatorVtol
                 state.color=Green;readX.text=readY.text="";
                 range.text=$"{Vector3.Distance(d.transform.position,r.transform.position):0} M";
                 rate.text=(tanker?r:d).definition.code;
-                footer.text=!KCService.Deploy(unit)?(tanker?"DEPLOY HOSE":"WAIT FOR HOSE"):!KCService.Cleared(unit,r)?(tanker?"CLEAR VIA REFUEL":"HOLD POSITION"):KCPort.Requested(p)?"PROBE EXTENDING":"AWAIT PROBE";
+                footer.text=!KCService.Deploy(unit)?(h.Boom?(tanker?"DEPLOY BOOM":"WAIT FOR BOOM"):tanker?"DEPLOY HOSE":"WAIT FOR HOSE"):!KCService.Cleared(unit,r)?(tanker?"CLEAR VIA REFUEL":"HOLD POSITION"):h.Boom?"OPEN FUEL DOOR":KCPort.Requested(p)?"PROBE EXTENDING":"AWAIT PROBE";
                 footer.color=Cyan;plot.Pose(Vector2.zero,false,false,false);return;
             }
             // Probe position as seen facing forward, at the drogue plane.
             // Subtract in world space before rotation (floating origin).
             var offset=h.MeasureTip(r,KCPort.Position(p),out float gap,out float closing,out bool fast);
-            bool overshot=gap<-.16f;
-            bool skew=Vector3.Dot(KCPort.Direction(p),h.head.forward)<=.73f;
+            bool overshot=!h.Boom&&gap<-.16f;
+            bool skew=h.Boom?Vector3.Dot(r.transform.up,h.transform.up)<.92f:Vector3.Dot(KCPort.Direction(p),h.head.forward)<=.73f;
             bool alert=!h.Flowing&&(overshot||fast||skew||offset.magnitude>.38f);
             plot.Pose(offset,true,h.Flowing,alert);
-            if(!refresh&&state.text==(h.Flowing?"CONNECTED":h.InBasket?"IN BASKET":"PROBE"))return;
-            state.text=h.Flowing?"CONNECTED":h.InBasket?"IN BASKET":"PROBE";
+            if(!refresh&&state.text==(h.Flowing?"CONNECTED":h.Boom?(h.InBasket?"SEATING":"BOOM"):h.InBasket?"IN BASKET":"PROBE"))return;
+            state.text=h.Flowing?"CONNECTED":h.Boom?(h.InBasket?"SEATING":"BOOM"):h.InBasket?"IN BASKET":"PROBE";
             state.color=h.Flowing?Green:Cyan;
             readX.text=Off(offset.x,"R ","L ");readY.text=Off(offset.y,"UP ","DN ");
             readX.color=readY.color=Cyan;
             range.text=h.Flowing?$"+{h.SessionKg:0} KG":$"GAP {gap:0.0} M";
             rate.text=h.Flowing?$"RX {100*r.GetFuelLevel():0.0}%":$"{closing:+0.0;-0.0;0.0} M/S";
             footer.color=alert?Amber:Green;
-            footer.text=h.Flowing?"FUEL TRANSFER":tanker?"HOLD LEVEL":overshot?"FALL BACK":fast?(closing>=3?"SLOW DOWN":"MATCH SPEED"):skew||offset.magnitude>.38f?"ALIGN PROBE":h.InBasket?"HOLD STEADY":"CLOSE SLOWLY";
+            footer.text=h.Flowing?"FUEL TRANSFER":tanker?"HOLD LEVEL":overshot?"FALL BACK":fast?(closing>=3?"SLOW DOWN":"MATCH SPEED"):skew||offset.magnitude>.38f?(h.Boom?"ALIGN DOOR":"ALIGN PROBE"):h.InBasket?"HOLD STEADY":"CLOSE SLOWLY";
         }
     }
 

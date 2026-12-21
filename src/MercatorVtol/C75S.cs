@@ -47,6 +47,7 @@ namespace JP.MercatorVtol
                 var reference=Encyclopedia.Lookup["Fighter1"].unitPrefab.GetComponentsInChildren<JetNozzle>(true)
                     .Single(n=>n.name=="nozzle" && n.GetComponent<MeshFilter>() && ((Array)Stages.GetValue(n)).Length>0);
                 var fcs=obj.AddComponent<SprintFcs>();
+                obj.AddComponent<FlightPanel>();
                 fcs.plane=obj.GetComponent<Aircraft>();
                 SprintWing.Install(fcs.plane,fcs,harmony);
                 foreach(var fan in fans)Install(fan,reference,fcs);
@@ -123,6 +124,7 @@ namespace JP.MercatorVtol
             float x=engine.name=="engine1" || engine.name=="engine2"?.0203f:-.0203f;
             var drive=SprintExhaust.Build(engine,nozzle,x,fan.staticThrust*.50f,reference);
             drive.fcs=fcs;
+            drive.core=fan;
             // Share the installed meshes only. Game code animates per-pod
             // renderer instances, with no extra engine or mutable donor state.
             MeshRenderer Effect(string field,string name)

@@ -1,8 +1,8 @@
-# Building Mercator Family 0.1.1 Beta
+# Building Mercator Family 0.1.2 Beta
 
 Use Windows with PowerShell 7.2 or later and .NET Framework 4.8. Build into a fresh output folder. The script reads the game and BepInEx files in place and writes only to the output directory.
 
-1. Use a licensed installation of Nuclear Option 0.35.2, Steam build 27525286, with BepInEx 5.4.23.6 x64. Blueprinter 2.2.1 is required to play.
+1. Use a licensed installation of Nuclear Option Cold Front, Steam build 27525286 or 27560655, with BepInEx 5.4.23.6 x64. Blueprinter 2.2.1 is required to play.
 2. Extract Microsoft.Net.Compilers.Toolset 4.8.0 from NuGet. Use its `tasks/net472` folder. The build checks the compiler, game assembly, BepInEx and Harmony against the tested hashes.
 3. From the source root, adjust both example directories and run the command.
 
@@ -24,9 +24,11 @@ The expected resources are documented in [Asset provenance](ASSET_PROVENANCE.md)
 
 ## Source layout
 
-* `src/MercatorVtol` contains the four variants, flight controls, menu and procedural parts.
+* `src/MercatorVtol` contains the five variants, flight controls, menu and procedural parts.
 * `src/Receiver` contains the adapted hose and receiver code. `tools/BakeFinish.cs` generates its embedded finish during the build.
 * `src/Shared/NativeMeshCopy.cs` reads native meshes in memory during play.
 * `paint` contains the four original AC-75 texture inputs. Their procedural generator is supplied as `tools/finish.py` for reference. Regeneration requires Python, NumPy, Pillow and the locally installed Bahnschrift font. The normal build uses the committed PNGs to avoid variations between font renderers.
 
-When porting to another game version, check the aircraft definitions, the native controls and the Mission Editor save format against that version before updating any pinned hashes. See `TESTING.md` for the offline checks.
+When porting to another game version, check the aircraft definitions, the native controls and the Mission Editor save format against that version before updating any pinned hashes. See `TESTING.md` for offline and paired checks.
+
+* paint/Madgms35.json supplies the author’s seven 35 mm elevation parts. It is embedded as AC75.Madgms35. The game assets are resolved at runtime.

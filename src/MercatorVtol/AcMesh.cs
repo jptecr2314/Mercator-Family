@@ -10,7 +10,7 @@ namespace JP.MercatorVtol
     internal sealed class AcMesh
     {
         internal const int Skin=0,Alloy=1,Barrel=2,Lip=3,Black=4,Cowl=5,Blade=6,Plate=7,
-            Ochre=8,Cast=9,Titanium=10,Inlet=11;
+            Ochre=8,Cast=9,Titanium=10,Inlet=11,Fabric=12,Airframe=13;
         internal const float Tau=Mathf.PI*2;
         static Material[] materials;
         static Texture2D Paint(string tag)
@@ -24,7 +24,7 @@ namespace JP.MercatorVtol
             if(tag=="Blade"||tag=="Mantlet")t.wrapModeV=TextureWrapMode.Clamp;
             return t;
         }
-        static Material[] Coats()
+        internal static Material[] Coats()
         {
             if(materials!=null && materials[0])return materials;
             var basecoat=Paint("Strut");
@@ -45,7 +45,7 @@ namespace JP.MercatorVtol
                 M("bore",16,19,22,.08f,.21f),M("engine panels",130,134,138,.18f,.36f,Paint("Cowl")),
                 M("carbon composite",245,245,245,.21f,.33f,Paint("Blade")),M("service covers",130,134,138,.19f,.35f,Paint("Mantlet")),
                 M("safety",238,161,53,.12f,.31f),M("cast steel",91,98,106,.52f,.34f),
-                M("tempered sleeve",122,116,108,.65f,.47f),M("gaskets",35,41,46,.1f,.25f)};
+                M("tempered sleeve",122,116,108,.65f,.47f),M("gaskets",35,41,46,.1f,.25f),M("coated canvas",80,78,74,.03f,.205f)};
         }
         readonly List<Vector3> verts=new();
         readonly List<Vector2> uv=new();
@@ -140,7 +140,7 @@ namespace JP.MercatorVtol
                 Quad(m,Q(0),Q(1),Q(4),Q(5)); Quad(m,Q(1),Q(2),Q(3),Q(4));Quad(m,Q(5),Q(6),Q(7),Q(0));
             }
         }
-        internal MeshRenderer Attach(Transform parent,string name,Vector3 at=default)
+        internal MeshRenderer Attach(Transform parent,string name,Vector3 at=default,PortFit skin=null)
         {
             var obj=new GameObject(name){layer=parent.gameObject.layer};
             obj.transform.SetParent(parent,false);
@@ -148,12 +148,18 @@ namespace JP.MercatorVtol
             var mesh=new Mesh{name=name};
             if(verts.Count>65000)mesh.indexFormat=IndexFormat.UInt32;
             mesh.SetVertices(verts);
+            int paintIndex=-1;
+            if(tris.TryGetValue(Airframe,out var painted))
+            {
+                foreach(int v in painted)uv[v]=skin.Project(verts[v]+at);
+            }
             mesh.SetUVs(0,uv);mesh.subMeshCount=tris.Count;
             var mats=new Material[tris.Count];int k=0;
             var catalog=Coats();
             foreach(var pair in tris)
             {
-                mats[k]=catalog[pair.Key];
+                if(pair.Key==Airframe){paintIndex=k;mats[k]=skin.Paint;}
+                else mats[k]=catalog[pair.Key];
                 mesh.SetTriangles(pair.Value,k++,false);
             }
             mesh.RecalculateBounds();
@@ -162,7 +168,15 @@ namespace JP.MercatorVtol
             foreach(var s in seams)normals[s.a]=normals[s.b]=(normals[s.a]+normals[s.b]).normalized;
             mesh.normals=normals;
             obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+            if(paintIndex>=0)mesh.RecalculateTangents();
             var r=obj.AddComponent<MeshRenderer>();r.sharedMaterials=mats;
+            if(paintIndex>=0)
+            {
+                var paint=obj.AddComponent<PortFinish>();
+                paint.source=skin.PaintSlot;
+                paint.target=paintIndex;
+                paint.surface=r;
+            }
             return r;
         }
     }

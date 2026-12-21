@@ -111,11 +111,13 @@ namespace JP.MercatorVtol
             return false;
         }
         static readonly string[] Names={"REFUEL\nHOLD","Request Refueling","Cancel Request","Extend Probe","Retract Probe","Disconnect",
-            "Available for Refueling","End Service","Deploy Hoses","Retract Hoses","Clear for Contact","Breakaway","Back"};
+            "Available for Refueling","End Service","Deploy Boom & Hoses","Stow Boom & Hoses","Clear for Contact","Breakaway","Back"};
         RadialMenuAction Item(Command c,RadialMenuAction model){
-            if(items.TryGetValue(c,out var item))return item;
+            bool dorsal=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(owner);
+            string label=dorsal&&c==Command.Extend?"Open Fuel Door":dorsal&&c==Command.Retract?"Close Fuel Door":Names[(int)c];
+            if(items.TryGetValue(c,out var item)){item.DisplayName=label;return item;}
             item=Object.Instantiate(model);
-            item.name="Mercator Refuel "+c;item.DisplayName=Names[(int)c];item.Caution=c==Command.Breakaway||c==Command.Disconnect;
+            item.name="Mercator Refuel "+c;item.DisplayName=label;item.Caution=c==Command.Breakaway||c==Command.Disconnect;
             Icon(item)=Glyph(c);
             owners.Add(item,this);items.Add(c,item);return item;
         }

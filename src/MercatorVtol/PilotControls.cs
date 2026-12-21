@@ -10,12 +10,12 @@ namespace JP.MercatorVtol
         string hoverKey=FlightAction,brakeKey=BrakeAction;
 
         internal bool PilotInControl=>plane && plane.LocalSim && GameManager.IsLocalAircraft(plane) &&
-            GameManager.gameState==GameState.SinglePlayer && Time.timeScale>0 && GameManager.flightControlsEnabled;
+            FamilyNet.Flying && Time.timeScale>0 && GameManager.flightControlsEnabled;
         bool Descending=>phase==Assist.Approach || phase==Assist.Settle;
         string AssistHint=>Parked?$"Idle, hold {hoverKey} to exit":Descending?$"Hold {hoverKey} to abort to hover":
             phase==Assist.Hold?$"Hold {brakeKey} to land    Hold {hoverKey} to exit":$"Hold {hoverKey} to exit VTOL";
 
-        static string Mapping(Rewired.Player player,string action)
+        internal static string Mapping(Rewired.Player player,string action)
         {
             var key=player.controllers.maps.GetFirstElementMapWithAction(Rewired.ControllerType.Keyboard,action,true);
             return key==null || key.keyCode==KeyCode.None || (int)key.modifierKeyFlags!=0 ? action : key.keyCode.ToString();

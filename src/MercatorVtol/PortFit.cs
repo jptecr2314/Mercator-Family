@@ -13,6 +13,16 @@ namespace JP.MercatorVtol
         internal readonly Vector3 Pivot;
         internal readonly Vector3[] Seat, Line;
         internal readonly float Radius;
+        internal readonly Material Paint;
+        internal readonly int PaintSlot;
+        internal readonly Vector2 Centre,Right,Up;
+        internal Vector2 Project(Vector3 v)
+        {
+            // Project the shoe onto its host panel. Fold the long housing onto
+            // a narrow band next to the opening rather than sampling across UV islands.
+            float u=v.x+.44f*(float)Math.Tanh(Mathf.Max(0,v.z-.30f)*1.15f);
+            return Centre+Right*u+Up*v.y;
+        }
 
         internal PortFit(Transform root, string path, Vector3 datum, double station, float radius,
             double width, double bottom, double top, bool front=false, bool middle=false)
@@ -28,6 +38,8 @@ namespace JP.MercatorVtol
                 var xyz=Skin.vertices;
                 for(int i=0;i<xyz.Length;i++)xyz[i]+=datum;
                 var indices=Skin.triangles;
+                int face=-1; Vector2 c=default,dx=default,dv=default;
+                var tex=Skin.uv;
                 // Port side is the minimum local X at this station.
                 double Surface(double y,double z)
                 {
@@ -45,7 +57,19 @@ namespace JP.MercatorVtol
                         double p=((y-a.y)*dz-(z-a.z)*dy)/determinant;
                         double q=((z-a.z)*by-(y-a.y)*bz)/determinant;
                         if(p>=-1e-6 && q>=-1e-6 && p+q<=1.000001)
-                            edge=Math.Min(edge,a.x+p*(b.x-a.x)+q*(d.x-a.x));
+                            {
+                            var x=a.x+p*(b.x-a.x)+q*(d.x-a.x);
+                            if(x>=edge)continue;
+                            edge=x;
+                            if(y!=-.192 || z!=station)continue;
+                            face=i;
+                            var start=tex[indices[i]];
+                            var db=tex[indices[i+1]]-start;
+                            var dd=tex[indices[i+2]]-start;
+                            c=start+db*(float)p+dd*(float)q;
+                            dx=(dd*(float)by-db*(float)dy)/(float)determinant;
+                            dv=(db*(float)dz-dd*(float)bz)/(float)determinant;
+                        }
                     }
                     if(double.IsInfinity(edge))throw new InvalidOperationException("No port skin at "+path);
                     return edge;
@@ -53,6 +77,14 @@ namespace JP.MercatorVtol
 
                 const double centerY=-.192;
                 double centerX=Surface(centerY,station)+.224;
+                if(face<0)throw new InvalidOperationException("No paint surface at "+path);
+                Centre=c;Right=dx;Up=dv;
+                int mat=0;
+                while(mat+1<Skin.subMeshCount&&face>=Skin.GetIndexCount(mat)){
+                    face-=(int)Skin.GetIndexCount(mat++);
+                }
+                PaintSlot=mat;
+                Paint=filter.GetComponent<MeshRenderer>().sharedMaterials[mat];
                 Radius=radius;
                 Pivot=new Vector3((float)Math.Round(centerX,4),(float)centerY,(float)station);
                 Vector3[] Outline(double w,double lo,double hi,double corner)
