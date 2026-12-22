@@ -17,6 +17,7 @@ namespace JP.MercatorVtol
             internal INetworkPlayer controller;
             internal SprintExhaust[] engines;
             internal float batteryAt;
+            internal float orbitAt,orbitOrderAt;
             internal float gauge,accounted,applied,gaugeAt=-10,spacing,stamp,serviceAt;
             internal Aircraft lead,assignment;
             internal int selection;
@@ -45,6 +46,7 @@ namespace JP.MercatorVtol
             foreach(var a in UnitRegistry.allAircraft){
                 if(!a||!a.definition||a.disabled||!a.Identity||!a.Identity.IsSpawned||!a.rb)continue;
                 var key=a.definition.jsonKey;
+                if(RemotePilot(a))KCService.SharePatrol(a,Track(a));
                 if(KCService.Supported(a))ServiceSample(a,Track(a));
                 if(key==Gunship.Key){
                     if(a.LocalSim)SampleBattery(a,Track(a));
@@ -175,6 +177,11 @@ namespace JP.MercatorVtol
             if(f.op==Op.Gauge){Gauge(a,l,f);return;}
             if(Time.time<l.command)return;
             l.command=Time.time+.12f;
+            if(f.op==Op.PatrolOrder&&Time.time>=l.orbitOrderAt){
+                l.orbitOrderAt=Time.time+1;
+                KCService.RemotePatrol(a,f);
+                return;
+            }
             if(f.op==Op.RequestRack)FitRack(a,l,f.bits);
             if(f.op==Op.Release&&a.definition.jsonKey==Mercator.Key)a.GetComponent<DorsalRack>()?.ServerRelease();
             if(f.op==Op.Command && KCService.Supported(a))Serve(a,f);
@@ -183,6 +190,7 @@ namespace JP.MercatorVtol
             var l=Track(a);
             if(f.op==Op.Lift||f.op==Op.Vector||f.op==Op.Battery){Pose(a,l,f);return;}
             if(f.op==Op.Callout){KCService.ReceiveReply(a,f.bits);return;}
+            if(f.op==Op.PatrolStatus&&GameManager.IsLocalAircraft(a)){KCService.ReadPatrol(a,f);return;}
             if(f.op==Op.Reply && a.LocalSim && GameManager.IsLocalAircraft(a)){
                 SceneSingleton<AircraftActionsReport>.i?.ReportText("C-75V   "+(f.bits<notices.Length?notices[f.bits]:"Q-4D released"),3);
                 return;

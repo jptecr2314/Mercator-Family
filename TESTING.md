@@ -2,6 +2,58 @@
 
 These checks use separate test profiles on Nuclear Option Cold Front, BepInEx 5.4.23.6 and Blueprinter 2.2.1. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
 
+## 0.1.3 beta · local candidate
+
+Use [the inventory](asset-inventory.json) to identify the exact ZIP and DLL. Tests below ran on Steam build 27560655 with the dependencies above and private test instruments. Each section identifies the package and any extra mods.
+
+### AC-75 rack revision (EE68F367)
+
+In offline Free Flight, forcibly enabling the two cabin rack renderers reproduced the reported external racks on the previous candidate. The action that originally re-enabled them on the player's machine remains unknown. Repeating the same visibility change with this ZIP left no mesh on any of eight rack instances. Both native side mount templates kept their original mesh.
+
+Four aircraft covered all ten gun options. A partial ammo setting followed by a simulated host rearm event restored the full station count, gun count and loaded-plus-reserve sum on all 12 stations. This checks receiving the rearm event, without testing dispatch or pricing. Rebuilding with Steam 27525286 produced the same ZIP as 27560655.
+
+### Aryx receiver revision (2ABB795B)
+
+The release assets from Aryx3D matched the published SHA-256 digests for Eclipse 1.2.4 and Chimera 1.2.7.1. Blueprinter registered both before entering the Mission Editor. Wait for registration to finish on first use. Direct auto-host during bundle conversion aborted registration in a preliminary test. The final ZIP rebuilt identically twice on 27560655.
+
+In offline Heartland editor play, the test controlled formation, velocity at 160 m/s and separation. It left capture, flow, fuel accounting and stowage to the plugin. The same receiver instance was found twice, its tank level rose, the donor level fell, and the original closed mesh returned after breakaway. Both variants disconnected with the request cleared. Manual flying, radio dispatch and online play with these two add-ons remain unverified.
+
+| Tanker | Receiver | Station | Metered kg | Net receiver gain kg |
+|---|---|---|---:|---:|
+| KC-75 | FS-41 | Left inner | 42.0 | 27.2 |
+| KC-75 | MC-260 | Centre | 156.0 | 73.8 |
+| KC-75T | FS-41 | Left inner | 42.0 | 27.2 |
+| KC-75T | MC-260 | Centre | 158.4 | 76.2 |
+
+The interval for net gain includes approach and disconnection with running engines. No changes to the aircraft packages or their engine, tank, weapon or cockpit scripts are required. The Mercator plugin uses two catalogue keys in FleetReceiver.cs and treats the Chimera as a wide aircraft for exclusive use of the tanker.
+
+### TNK interface revision (AF6E60E3)
+
+* In the expanded Heartland map the fourth left button below HUD displayed TNK. The game handled its native click event through PressLeftButton. The highlight and panel tracked opening, closing, switching to MAP and returning to TNK. The panel's close control also cleared the highlight.
+* Switch between the jet and propfan, enter and cancel centre selection, then edit the KC-75T orbit. The test supplied a map point and simulated the panel inputs for 3,500 m, 9 km, 150 m/s and left turns. The game returned ORBIT UPDATED and, after confirmation, RETURN REQUESTED.
+* These offline tests exercised button events and control handlers in code. The captures show the native map, buttons and panel together at 1280 × 720. Physical mouse input, other aspect ratios and interaction with third-party MFD pages remain unverified.
+
+* Two synthetic MFD layouts reserved the fourth left button and then all three spare left buttons before Mercator registered. TNK moved to the fifth left button and the fourth right button respectively. The reserved page still toggled. In both runs the game rejected a simulated click outside the map, then converted an injected subpixel cursor to a centre 5 km west and 15.5 km north of the origin. The 0.001 m numerical difference measures conversion only. It does not describe mouse precision.
+* The Mission Editor saved, reopened and ran all six aircraft twice. On run p446 the stock C-75 became disabled around 80 seconds after a landing attempt. All five variants remained active through 160 seconds. During the repeat p458 the stock C-75 entered taxi and all six were active at 160 seconds.
+
+### Previous orbit candidate (A5441CD9)
+
+* Expand the native Heartland map, request a KC-75T orbit and change the centre, radius, turn direction and altitude. The map and the overlay were rendered together with an isolated UI camera. The measured screen scale matched the native cursor transform. The harness invoked the order handlers programmatically. Physical mouse interaction remains a manual check.
+* Save the C-75 and all five variants in the Mission Editor, check their six identifiers on disk, reopen and play. At 160 seconds all six remained active. The C-75V landed with gear extended and entered taxi. In a separate run, force the native Aborting_Landing mode at 10 m AGL. The gear remained locked at 11.4 m, retracted above 12 m, and extended again for the next approach. The C-75V landed and entered taxi.
+* Connect two local game processes over loopback. Put a pilot in the KC-75T and another in the stock AB-4. Both sides saw all six propfans turning. A scripted receiver approach gave 268.8 kg of metered transfer at the boom. The remote pilot then requested, moved and recalled a jet tanker. The count stayed at one jet. With a controlled native damage event, both peers reported the same outer nacelle health change from 100 to 81.08. This checks partial damage, not separation of an engine.
+* Inspect seven embedded resources, including the six synthesized PCM channels, against a clean rebuild. The install archive contains three entries. Keep diagnostic plugins and test missions out of the release.
+
+* At a nominal 2,300 m, 7 km and 175 m/s, the jet entered Orbit and responded to an injected SAM_Radar1 alert with native Radar evasion. After the alert, a simulated active JammingPod1 on an allied EW-25 was selected for regrouping. The test set the station's active flag. It did not measure jamming efficacy or observe countermeasure discharge in this radar case. Reducing fuel to about 46 t triggered the reserve return, landing and taxi.
+* A 1,110-frame engine run on the KC-75T reached 2,997 simulated engine RPM on all six shafts. The separate local preview uses exterior channels from the candidate's synthesized audio bank, mixed against recorded telemetry. It does not capture the game's final audio mix.
+
+### Flight and geometry checks during development
+
+* Separate departures from North Boscali used real AI takeoff and landing. For a 7 km orbit at 2,300 m, representative readings were 7.11 km / 2,329 m / 150 m/s for the KC-75T and 7.15 km / 2,349 m / 175 m/s for the jet. Retasking and recall worked with the propfan aircraft. Controlled fuel depletion sent the jet back to land.
+* A simulated SAM_IR1 warning in the pilot alert list interrupted the station. The game entered IR evasion and triggered countermeasures. The propfan tanker regrouped and recovered its orbit. A subsequent engine damage event sent it back to land and taxi. A scripted alert does not test detection range or survival against a live launch.
+* All 16 stock selection cases exercised airborne and ground choices with fallback. An A-19 radio call launched one KC-75T. A controlled approach, loss of minimum receiver speed and a second request ended in a transfer over 90 kg. The tanker flew its own departure. The receiver was positioned by the test.
+* Both propfan variants showed opposite rotation on every row pair. The minimum measured separation of the two row envelopes was 0.218 m. A conservative ray sweep from the mounted muzzle positions for the 25, 30, 57, 76, 120 and both conventional and rail 155 mm options cleared rotor bounds by at least 0.69 m. Four extended hose paths stayed at least 6.8 m clear of those bounds in a shallow turn. These are sampled geometry checks, not a live-fire or collision guarantee.
+* Four Q-4Ds released separately and remained active until the end of the 30-second sample. One damaged C-75S engine stopped vectoring while the other three remained online. The overweight advisory still permits launch. Native warning managers were present. Cockpit alert presentation, extreme loads, go-around behaviour, every ordnance combination and long internet sessions remain separate flight checks.
+
 ## Public 0.1.2 beta · 21 December 2026
 
 The installable ZIP has SHA-256 `1A33DDDD1BF0153257FFAB5FC7B8A26E0D84E14883D693CA742464CD76965C2A`. The plugin assembly version is 0.1.2.0. Offline checks ran on Steam build 27560655 with only Mercator and the listed dependencies.
@@ -65,7 +117,7 @@ The [two-axis simulation](src/MercatorVtol/BoomFlight.cs) treats the pivot as co
 * In the assisted offline flight, move the port sideways, vertically and fore/aft while connected. The KC-75, AB-4, Darkreach and stock C-75 each received about 175.2 kg. The largest sampled boom gap during flow was 0.109 m. The wing probe control received 132 kg. Check that End Service stows the tube at 11.65 m and both fins return to neutral. The vertex bounds of the two panels leave at least 0.166 m between them across their travel.
 * With the same ZIP on both local instances, the host sent 148.8 kg and the AB-4 client credited 148.8011 kg. Both fin angles tracked the host samples. During a separate 1.51 m longitudinal step test, one run disconnected early on return at 85.2 kg. The instrumented repeat showed three metering pauses of 0.37–0.43 s, resumed flow and 115.2 kg delivered before deliberate withdrawal. Abrupt updates can still break contact. The nozzle gap was below 1 mm on the receiving client during the successful contacts. On the host the raw remote aircraft transform lagged by up to 21.7 m. The contact calculation compensates for longitudinal latency, but host visuals can show separation. Internet conditions and manual formation remain untested.
 
-## Paired checks for 0.1.3
+## Paired checks for the earlier internal 0.1.3
 
 * Use two clean profiles and separate logs. Confirm that both pilots enter the same mission, retain control of their own aircraft and see the same network IDs. Repeat with an optional family missing on one side and confirm refusal before player assignment.
 * On the client, load four Q-4Ds without a dorsal radar and release one in safe flight. Check the count, drone ID and lift jet opening on both views. Compare the C-75S nozzle angles and AC-75 automatic gun readouts after a burst.

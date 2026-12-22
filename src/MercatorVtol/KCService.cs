@@ -61,6 +61,9 @@ namespace JP.MercatorVtol
             KCBridge.Install(harmony);
             KCWheel.Install(harmony);
             KCScope.Install(harmony);
+            TankerMfd.Install(harmony);
+            harmony.Patch(AccessTools.Method(typeof(DynamicMap),"MapControls"),prefix:new HarmonyMethod(typeof(KCService),nameof(MapInputAllowed)));
+            harmony.Patch(AccessTools.Method(typeof(Spawner),nameof(Spawner.SpawnAircraft)),postfix:new HarmonyMethod(typeof(KCService),nameof(Launched)));
             harmony.Patch(AccessTools.Method(typeof(AIPilotCombatModes),"ChooseCombatMode"),prefix:new HarmonyMethod(typeof(KCService),nameof(NativeMode)));
             harmony.Patch(AccessTools.Method(typeof(AIPilotCombatModes),"FixedUpdateState"),prefix:new HarmonyMethod(typeof(KCService),nameof(Steer)){priority=Priority.First+10});
         }

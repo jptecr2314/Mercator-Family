@@ -30,6 +30,7 @@ try {
         $resources=[ordered]@{}
         $maps=[ordered]@{Body=512; Shell=256; Steel=128; Slide=256; Seal=128; Cloth=128; Hose=128}
         $inputs=@{'AC75.Madgms35'="$PSScriptRoot/paint/Madgms35.json";'BuddyFinish.bin'="$built/work/BuddyFinish.bin"}
+        $inputs["Propfan.pcm"]="$built/work/Propfan.pcm"
         foreach ($paint in 'Blade','Cowl','Mantlet','Strut') { $inputs["AC75.$paint"]="$PSScriptRoot/paint/$paint.png" }
         foreach ($token in $md.ManifestResources) {
             $row=$md.GetManifestResource($token)
@@ -68,6 +69,16 @@ try {
                     }
                     if ($z.ReadByte() -ne -1) {throw 'Extra receiver data'}
                 } finally {$br.Dispose(); $z.Dispose(); $source.Dispose()}
+            }
+            if ($name -ceq 'Propfan.pcm') {
+                $br=[IO.BinaryReader]::new([IO.MemoryStream]::new($bytes,$false))
+                try {
+                    if ($br.ReadInt32() -ne 24000 -or $br.ReadInt32() -ne 96000) {throw 'Unexpected audio format'}
+                    foreach ($clip in 'Rotor','Cabin','Core','Wash','Hull','Far') {
+                        if ($br.ReadString() -cne $clip -or $br.ReadBytes(192000).Length -ne 192000) {throw "Invalid clip $clip"}
+                    }
+                    if ($br.BaseStream.Position -ne $length) {throw 'Extra audio data'}
+                } finally {$br.Dispose()}
             }
             $resources[$name]=[ordered]@{bytes=$length;sha256=$hash}
         }

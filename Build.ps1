@@ -43,6 +43,11 @@ if ($LASTEXITCODE) {throw 'Receiver paint compiler failed'}
 & "$work/BakeFinish.exe" "$work/BuddyFinish.bin"
 if ($LASTEXITCODE) {throw 'Receiver paint failed'}
 $refs += "/resource:$work/BuddyFinish.bin,BuddyFinish.bin"
+& $csc /nologo /target:exe /langversion:latest /optimize+ /deterministic+ "/out:$work/BakePropfan.exe" "$PSScriptRoot/tools/BakePropfan.cs"
+if ($LASTEXITCODE) {throw 'Propfan audio compiler failed'}
+& "$work/BakePropfan.exe" "$work/Propfan.pcm"
+if ($LASTEXITCODE) {throw 'Propfan audio bake failed'}
+$refs += "/resource:$work/Propfan.pcm,Propfan.pcm"
 $refs += "/resource:$PSScriptRoot/paint/Madgms35.json,AC75.Madgms35"
 $src = foreach ($folder in 'MercatorVtol','Receiver','Shared') {
     (Get-ChildItem -LiteralPath "$PSScriptRoot/src/$folder" -File -Filter '*.cs' | Sort-Object Name).FullName

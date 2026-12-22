@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace JP.MercatorVtol
 {
-    internal enum Op:byte { Hello=1, Welcome, Lift, Vector, Rack, RequestRack, Release, Command, Gauge, Hose, Fuel, Status, Probe, Reply, Battery, Callout }
+    internal enum Op:byte { Hello=1, Welcome, Lift, Vector, Rack, RequestRack, Release, Command, Gauge, Hose, Fuel, Status, Probe, Reply, Battery, Callout, PatrolOrder, PatrolStatus }
     internal struct FamilyFrame
     {
         internal Op op;

@@ -1,4 +1,4 @@
-# Building Mercator Family 0.1.2 Beta
+# Building Mercator Family 0.1.3 Beta
 
 Use Windows with PowerShell 7.2 or later and .NET Framework 4.8. Build into a fresh output folder. The script reads the game and BepInEx files in place and writes only to the output directory.
 
@@ -26,6 +26,7 @@ The expected resources are documented in [Asset provenance](ASSET_PROVENANCE.md)
 
 * `src/MercatorVtol` contains the five variants, flight controls, menu and procedural parts.
 * `src/Receiver` contains the adapted hose and receiver code. `tools/BakeFinish.cs` generates its embedded finish during the build.
+* `tools/BakePropfan.cs` synthesizes the engine audio into `work/Propfan.pcm` during the build.
 * `src/Shared/NativeMeshCopy.cs` reads native meshes in memory during play.
 * `paint` contains the four original AC-75 texture inputs. Their procedural generator is supplied as `tools/finish.py` for reference. Regeneration requires Python, NumPy, Pillow and the locally installed Bahnschrift font. The normal build uses the committed PNGs to avoid variations between font renderers.
 

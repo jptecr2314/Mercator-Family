@@ -71,6 +71,7 @@ namespace JP.MercatorVtol
             KCService.Receiver(a) && a.GetFuelLevel()<.99998f &&
             Vector3.Dot(a.transform.forward,transform.forward)>.945f && (a.rb.linearVelocity-plane.rb.linearVelocity).sqrMagnitude<225;
         static bool Valid(FuelTank tank)=>tank && Part(tank) && Part(tank).rb && !Part(tank).IsDetached() && Leak(tank)<=0;
+        internal bool CellsReady=>Supply();
         FuelTank Supply(){
             FuelTank best=null;
             foreach(var cell in cells)if(Valid(cell) && cell.fuelMass>1 && (!best||cell.fuelMass>best.fuelMass))best=cell;

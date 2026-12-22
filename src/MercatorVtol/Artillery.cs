@@ -13,6 +13,12 @@ namespace JP.MercatorVtol
             // Retain the game's aiming, firing and recoil components, replacing the
             // helicopter belly, flex pod or VTOL cabin geometry with a side socket.
             foreach(var r in root.GetComponentsInChildren<MeshRenderer>(true))r.enabled=false;
+            // The side cannon donor includes a cabin rack outside our fuselage.
+            // A visibility refresh can re-enable the renderer. Unlink only the
+            // cloned rack's mesh, keeping the donor asset and Gun state intact.
+            var rack=root.Find("ammoRack");
+            if(rack && rack.TryGetComponent<MeshFilter>(out var rackMesh))
+                rackMesh.sharedMesh=null;
             var g=gun.transform;
             var yaw=turret.transform;
             if(g.parent!=yaw)throw new InvalidOperationException("Unknown gun hierarchy: "+mm);

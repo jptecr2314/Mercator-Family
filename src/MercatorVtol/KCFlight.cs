@@ -37,7 +37,7 @@ namespace JP.MercatorVtol
         internal static void Update(){
             if(!ActiveWorld||!FamilyNet.Authority){
                 foreach(var j in flights)j.End();
-                requests.Clear();departures.Clear();flights.Clear();hold.Clear();exits.Clear();next=0;return;
+                requests.Clear();departures.Clear();stations.Clear();flights.Clear();hold.Clear();exits.Clear();next=0;return;
             }
             if(Time.timeScale<=0||Time.time<next)return;
             next=Time.time+.25f;
@@ -53,6 +53,7 @@ namespace JP.MercatorVtol
             }
             foreach(var a in hold.Keys.Where(a=>!a||Time.time>=hold[a]).ToArray())hold.Remove(a);
             foreach(var a in exits.Keys.Where(a=>!Bot(a)||!Air(a)||Danger(a)||Time.time>=exits[a].until).ToArray())exits.Remove(a);
+            for(int i=stations.Count-1;i>=0;i--)if(!stations[i].Step())stations.RemoveAt(i);
             TickCalls();
             if(flights.Count==0)return;
             UpdateQueues();
@@ -61,6 +62,8 @@ namespace JP.MercatorVtol
         static bool NativeMode(Aircraft ___aircraft){
             if(!ActiveWorld||(flights.Count==0&&exits.Count==0)||!Bot(___aircraft)||Danger(___aircraft))return true;
             var j=Job(___aircraft);
+            var plan=FindPlan(___aircraft);
+            if(plan!=null && !plan.returning)return false;
             return !exits.ContainsKey(___aircraft)&&(j==null||!j.Active);
         }
         static bool Steer(Pilot __0){
@@ -69,6 +72,8 @@ namespace JP.MercatorVtol
             if(!Air(a)||Seat(a)!=__0||!Bot(a)||Danger(a))return true;
             if(exits.TryGetValue(a,out var exit)){exit.guide.Aim(a,exit.vector,false);return false;}
             var j=Job(a);
+            var plan=FindPlan(a);
+            if(plan!=null&&!plan.returning&&j!=null)return !j.Fly(a);
             if(j==null||!j.Active||!j.unit||!Air(j.d))return true;
             if(j.queue.TryGetValue(a,out var order)){order.Fly(a,j.d);return false;}
             return !j.Fly(a);
@@ -81,14 +86,15 @@ namespace JP.MercatorVtol
             internal readonly Dictionary<Aircraft,Holding> queue=new Dictionary<Aircraft,Holding>();
             internal Aircraft r;
             internal bool clear,trailing;
-            internal bool Available=>unit&&unit.isActiveAndEnabled&&unit.Available&&!unit.Paused&&
+            internal bool Available=>unit&&unit.isActiveAndEnabled&&unit.Available&&!unit.Paused&&FindPlan(d)?.returning!=true&&
                 d.radarAlt>350&&(r? hose&&hose.Live:unit.arms.Any(h=>h&&h.Live))&&!Danger(d)&&Time.time>=unit.suspendUntil&&
                 (Human(d)?unit.Offering&&(LocalPilot(d)||FamilyNet.RemotePilot(d)):Bot(d));
             // An unarmed KC-75 otherwise spends 15 s without a target and the
             // native combat pilot starts landing before anyone can call it.
             bool patrolling,climbing;
             internal bool Active=>climbing||patrolling||r||queue.Count>0;
-            internal bool Steady=>Air(d)&&Mathf.Abs(d.transform.right.y)<(station.Active?.39f:.14f)&&
+            bool Circling=>station.Active||FindPlan(d)!=null;
+            internal bool Steady=>Air(d)&&Mathf.Abs(d.transform.right.y)<(Circling?.39f:.14f)&&
                 Mathf.Abs(Vector3.Dot(d.rb.angularVelocity,d.transform.forward))<.12f&&
                 Mathf.Abs(d.rb.linearVelocity.y)<7&&InBand(d,r);
             readonly Station station=new Station();
@@ -149,6 +155,8 @@ namespace JP.MercatorVtol
                 }
                 // After native takeoff, the unarmed combat pilot can start RTB
                 // before reaching the 350 m service gate. Climb without accepting contacts.
+                var plan=FindPlan(d);
+                if(plan!=null&&plan.returning){if(Active)End();return;}
                 if(!lastHuman&&!r&&queue.Count==0&&!patrolling&&Bot(d)&&!Danger(d)&&
                    d.radarAlt<=350&&unit.Available&&!unit.Paused&&Time.time>=unit.suspendUntil){
                     if(!climbing){track=Flat(d.rb.linearVelocity);lead.Reset();climbing=true;}
@@ -168,7 +176,7 @@ namespace JP.MercatorVtol
                     if(!port||!port.Live||port.target)return;
                     hose=port;r=next;
                     queue.Remove(r);assigned=now;clear=!unit.Manual;
-                    if(!lastHuman&&station.SafeJoin(r)&&(r.transform.position-d.transform.position).sqrMagnitude>6000*6000){
+                    if(plan==null&&!lastHuman&&station.SafeJoin(r)&&(r.transform.position-d.transform.position).sqrMagnitude>6000*6000){
                         station.Leave();joining=true;
                         altitude=Mathf.Clamp(r.transform.GlobalPosition().y,2100,5000);
                     }
@@ -177,7 +185,7 @@ namespace JP.MercatorVtol
                 if(!r){
                     // Only take over a live, available AI in its combat state.
                     // Taxi, takeoff, landing, threats and reserve remain native.
-                    if(!lastHuman && queue.Count==0 && !patrolling){
+                    if(!lastHuman && queue.Count==0 && !patrolling && plan==null){
                         track=Flat(d.rb.linearVelocity);
                         if(track.sqrMagnitude<.5f)return;
                         altitude=Mathf.Clamp(d.transform.GlobalPosition().y,2100,5000);
@@ -195,7 +203,7 @@ namespace JP.MercatorVtol
                     if(distance>5500)track=Flat(delta+direction*1800+Vector3.Cross(Vector3.up,direction)*1200);
                     else {track=direction;joining=false;}
                 }
-                if(!lastHuman&&!station.Active){
+                if(!lastHuman&&!Circling){
                     bool edge=station.NearEdge(d);
                     if(joining&&edge&&!station.SafeJoin(r))joining=false;
                     if(!joining&&(hose.Flowing||edge||now-assigned>65))station.Begin(d);
@@ -223,6 +231,8 @@ namespace JP.MercatorVtol
                 var f=Flat(v);
                 if(a==d){
                     if(lastHuman)return false;
+                    var plan=FindPlan(d);
+                    if(plan!=null&&!plan.returning){plan.Fly(lead,r);return true;}
                     if(climbing){
                         float rise=Mathf.Clamp((v.magnitude-80)*.65f,5,26);
                         lead.Aim(d,track*160+Vector3.up*rise,false,15);
@@ -266,7 +276,7 @@ namespace JP.MercatorVtol
                         // Keep the wing reel near mid-stroke through a turn. The outer
                         // 32 cm are breakaway margin, not a position target.
                         gap=d.transform.TransformDirection(exitOffset+Vector3.forward*2.05f)+origin-tip;
-                        if(station.Active)trim=Vector3.MoveTowards(trim,Vector3.zero,Time.fixedDeltaTime*.35f);
+                        if(Circling)trim=Vector3.MoveTowards(trim,Vector3.zero,Time.fixedDeltaTime*.35f);
                         want=v+Vector3.ClampMagnitude(gap*1.35f,2.25f)+Vector3.ProjectOnPlane(trim,axis);
                     }else{
                         float close=Mathf.Clamp((axial+.045f)*.76f,-2,Mathf.Clamp(axial*.22f,.38f,8));
@@ -287,7 +297,7 @@ namespace JP.MercatorVtol
                 bool closeFormation=range<360&&behind>15;
                 float matchBank=0;
                 var centripetal=Vector3.zero;
-                if(closeFormation&&station.Active){
+                if(closeFormation&&Circling){
                     // A station aft of the tanker has a different velocity
                     // in a turn. Match it even before the probe is seated.
                     var omega=Vector3.up*d.rb.angularVelocity.y;

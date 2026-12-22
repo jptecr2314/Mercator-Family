@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using HarmonyLib;
 using UnityEngine;
 using static JP.MercatorVtol.AcMesh;
 
@@ -9,20 +10,46 @@ namespace JP.MercatorVtol
     {
         public Turbofan core;
         public Transform rotor;
+        public Transform rearRotor;
         public MeshRenderer[] retired;
+        [SerializeField] MeshRenderer[] solid, motion;
+        [SerializeField] MeshFilter[] discs;
+        [SerializeField] Mesh[] speeds,rearSpeeds;
+        [SerializeField] float ratedRpm;
+        int stage=-1;
         void OnEnable()
         {
             // forceRenderingOff is not serialized by Unity. Apply to each spawned instance.
             if(retired!=null)foreach(var r in retired)if(r)r.forceRenderingOff=true;
+            stage=-1;
+            ShowStage(0);
         }
         public int direction;
         public const float Radius=2.52f;
         public const float TakeoffRating=176000f;
         const float Axis=-.157f;
-        const float RotorZ=2.77f;
+        const float RotorZ=2.445f;
+        const float RowSpacing=.52f;
+        static (Renderer art,Mesh[] levels) DiscSource(int index){
+            try{
+                var fan=Encyclopedia.Lookup["CAS1"].unitPrefab.GetComponentInChildren<global::PropFan>(true);
+                var rows=(Array)AccessTools.Field(typeof(global::PropFan),"props").GetValue(fan);
+                if(rows.Length<=index)return default;
+                var row=rows.GetValue(index);
+                var art=(Renderer)AccessTools.Field(row.GetType(),"diskRenderer").GetValue(row);
+                var levels=(Mesh[])AccessTools.Field(row.GetType(),"diskMeshes").GetValue(row);
+                if(art && art.sharedMaterial && levels.Length>=2 && levels[0] && levels[1] &&
+                   levels[0].bounds.extents.x>.1f)return (art,levels);
+            }catch(Exception ex){Debug.LogWarning("[Mercator] Propfan discs unavailable: "+ex.Message);}
+            return default;
+        }
+
         public static void Build(Aircraft plane)
         {
             var root=plane.transform;
+            var front=DiscSource(0);
+            var rear=DiscSource(1);
+            var maxRpm=AccessTools.Field(typeof(Turbofan),"maxRPM");
             foreach(int side in new[]{-1,1})
             {
                 string tag=side<0?"L":"R";
@@ -54,12 +81,43 @@ namespace JP.MercatorVtol
                 bool outer=Mathf.Abs(location.x)>20;
                 var moving=new GameObject("AC75 prop shaft").transform;
                 moving.SetParent(pod,false);
-                moving.localPosition=new Vector3(0,Axis,RotorZ);
+                moving.localPosition=new Vector3(0,Axis,RotorZ+RowSpacing);
                 moving.gameObject.layer=pod.gameObject.layer;
                 system.rotor=moving;
                 moving.localRotation=Quaternion.Euler(0,0,ordinal++*17);
-                var detailed=Visuals(pod,moving,outer,system.direction,true);
-                var distant=Visuals(pod,moving,outer,system.direction,false);
+                var aft=system.rearRotor=new GameObject("AC75 rear shaft").transform;
+                aft.SetParent(pod,false);
+                aft.gameObject.layer=pod.gameObject.layer;
+                aft.localPosition=new Vector3(0,Axis,RotorZ);
+                aft.localRotation=moving.localRotation*Quaternion.Euler(0,0,18);
+                var detailed=Visuals(pod,moving,aft,outer,system.direction,true);
+                var distant=Visuals(pod,moving,aft,outer,system.direction,false);
+                if(front.art && rear.art && maxRpm?.GetValue(engine) is float rated && rated>0){
+                    system.ratedRpm=rated;
+                    system.speeds=front.levels;
+                    system.rearSpeeds=rear.levels;
+                    // Front high/low, then rear high/low.
+                    system.solid=new[]{(MeshRenderer)detailed[2],(MeshRenderer)distant[2],
+                        (MeshRenderer)detailed[4],(MeshRenderer)distant[4]};
+                    system.motion=new MeshRenderer[4];
+                    system.discs=new MeshFilter[4];
+                    for(int i=0;i<4;i++){
+                        var source=i<2?front:rear;
+                        var go=new GameObject("AC75 rotor motion "+i){layer=moving.gameObject.layer};
+                        go.transform.SetParent(i<2?moving:aft,false);
+                        float scale=2.46f/source.levels[0].bounds.extents.x;
+                        go.transform.localScale=new Vector3((i<2?-1:1)*system.direction*scale,scale,-scale);
+                        system.discs[i]=go.AddComponent<MeshFilter>();
+                        var art=system.motion[i]=go.AddComponent<MeshRenderer>();
+                        art.sharedMaterial=source.art.sharedMaterial;
+                        art.shadowCastingMode=source.art.shadowCastingMode;
+                        art.receiveShadows=source.art.receiveShadows;
+                        art.renderingLayerMask=system.solid[i].renderingLayerMask;
+                        art.enabled=false;
+                    }
+                    detailed=detailed.Append(system.motion[0]).Append(system.motion[2]).ToArray();
+                    distant=distant.Append(system.motion[1]).Append(system.motion[3]).ToArray();
+                }
                 var lod=detailed[0].gameObject.AddComponent<LODGroup>();
                 lod.SetLODs(new[]{new LOD(.058f,detailed),new LOD(.0025f,distant)});
                 lod.localReferencePoint=Vector3.zero;
@@ -68,19 +126,34 @@ namespace JP.MercatorVtol
                     p.localPosition=new Vector3(0,-.462f,-3.64f);
             }
             if(ordinal!=6)throw new InvalidOperationException("Unexpected Mercator engine count");
+            PropfanSound.Install(plane);
         }
 
-        static Renderer[] Visuals(Transform pod,Transform moving,bool outer,int side,bool high)
+        static Renderer[] Visuals(Transform pod,Transform moving,Transform aft,bool outer,int side,bool high)
         {
             var shell=new AcMesh(high);
             var prop=new AcMesh(high);
             Nacelle(shell,outer);
             if(!outer)Shoulder(shell,side);
             Spinner(prop,side);
+            var blades=new AcMesh(high);
+            Blades(blades,side);
+            var sleeve=new AcMesh(high);
+            var back=new AcMesh(high);
+            Blades(back,-side);
+            // Rear drum and recessed coupling under the front spinner skirt.
+            sleeve.Turn(Inlet,60,(-.16f,.001f),(-.16f,.451f),(-.20f,.451f),(-.20f,.506f));
+            sleeve.Turn(Alloy,60,(-.20f,.506f),(-.188f,.518f),(-.166f,.518f));
+            sleeve.Turn(Barrel,60,(-.166f,.518f),(.154f,.518f),(.21f,.51f),(RowSpacing-.229f,.51f));
+            sleeve.Turn(Cast,60,(RowSpacing-.229f,.51f),(RowSpacing-.212f,.494f),(RowSpacing-.212f,.438f));
+            sleeve.Turn(Inlet,60,(RowSpacing-.212f,.438f),(RowSpacing-.174f,.438f),(RowSpacing-.174f,.001f));
             string suffix=high?"":" LOD";
             return new Renderer[]{
                 shell.Attach(pod,"AC75 nacelle"+suffix),
-                prop.Attach(moving,"AC75 scimitar rotor"+suffix)};
+                prop.Attach(moving,"AC75 spinner"+suffix),
+                blades.Attach(moving,"AC75 front blades"+suffix),
+                sleeve.Attach(aft,"AC75 rear hub"+suffix),
+                back.Attach(aft,"AC75 rear blades"+suffix)};
         }
         // The rear centerline drops below the integral wing strut. The shoulder
         // of the inboard nacelles seats around that strut, the new pair have their own.
@@ -107,12 +180,12 @@ namespace JP.MercatorVtol
             Front(Inlet,2.083f,.864f,1.495f,.79f);
             Front(Black,1.495f,.79f,1.495f,.001f);
             Front(Cast,1.495f,.614f,1.84f,.529f);
-            Front(Barrel,1.84f,.529f,2.17f,.492f);
-            Front(Alloy,2.17f,.492f,2.34f,.489f);
-            Front(Inlet,2.34f,.489f,2.418f,.455f);
-            Front(Cast,2.418f,.455f,2.418f,.318f);
-            Front(Barrel,2.418f,.318f,2.553f,.318f);
-            Front(Black,2.553f,.318f,2.553f,.001f);
+            // Recess the shaft inside the spinner skirt, leaving a narrow bearing seam.
+            Front(Barrel,1.84f,.529f,RotorZ-.236f,.519f);
+            Front(Cast,RotorZ-.236f,.519f,RotorZ-.212f,.506f);
+            Front(Inlet,RotorZ-.212f,.506f,RotorZ-.212f,.438f);
+            Front(Inlet,RotorZ-.212f,.438f,RotorZ-.174f,.438f);
+            Front(Black,RotorZ-.174f,.438f,RotorZ-.174f,.001f);
             // Annular inlet with guide vanes and four deeper shaft supports.
             if(m.detail)for(int j=0;j<32;j++){
                 float a=Tau*j/32;
@@ -211,18 +284,21 @@ namespace JP.MercatorVtol
         }
         static void Spinner(AcMesh m,int side)
         {
-            m.Turn(Barrel,44,(-.306f,.421f),(-.264f,.48f),(-.193f,.498f),(.152f,.498f));
-            m.Tube(Black,-.306f,.329f,-.306f,.422f);
-            m.Tube(Inlet,-.19f,.329f,-.306f,.329f);
-            m.Tube(Black,-.19f,.001f,-.19f,.329f);
-            m.Collar(Alloy,-.238f,.508f,.041f,.01f,44);
-            m.Collar(Lip,.137f,.516f,.048f,.014f,44);
-            m.Turn(Skin,48,(.185f,.502f),(.235f,.498f),(.36f,.479f),(.5f,.437f),(.61f,.384f));
-            m.Tube(Ochre,.61f,.384f,.653f,.356f,48);
-            m.Turn(Barrel,48,(.653f,.356f),(.741f,.287f),(.80f,.218f),(.845f,.146f),(.873f,.076f),(.881f,.004f));
-            m.Tube(Alloy,.88f,.022f,.884f,.001f,24);
+            int n=m.detail?60:30;
+            m.Turn(Inlet,n,(-.16f,.001f),(-.16f,.451f),(-.20f,.451f),(-.20f,.506f));
+            m.Turn(Alloy,n,(-.20f,.506f),(-.188f,.518f),(-.166f,.518f));
+            (float z,float r)[] cap={(-.166f,.518f),(-.07f,.517f),(.035f,.510f),(.14f,.492f),
+                (.235f,.462f),(.326f,.421f),(.412f,.368f),(.491f,.305f),(.56f,.236f),
+                (.614f,.166f),(.652f,.1f),(.668f,.05f),(.673f,.001f)};
+            int cols=m.detail?60:20;
+            m.Surface(Barrel,cols,cap.Length-1,
+                (u,j)=>P(u*Tau+side*Mathf.Max(0,j-3)*.13f,cap[j].r,cap[j].z),
+                (u,j)=>new Vector2(u*Tau*cap[0].r,cap[j].z+cap[j].r*.32f));
+        }
+        static void Blades(AcMesh m,int side)
+        {
             // Closed airfoil sections with a twisted leading edge, a reinforced root
-            // and individually curved tips. Rotation is mirrored across the fuselage.
+            // and swept scimitar tips. Rotation is mirrored across the fuselage.
             (float r,float width,float sweep,float twist,float drop)[] blade={
                 (.592f,.135f,0,44,0),(.70f,.182f,.01f,43,0),(.807f,.254f,.025f,42,.004f),
                 (.925f,.326f,.052f,39,.012f),(1.09f,.397f,.074f,36,.022f),(1.285f,.438f,.085f,33,.025f),
@@ -240,23 +316,42 @@ namespace JP.MercatorVtol
                 if(m.detail){
                     m.Tube(Titanium,.507f,.15f,.53f,.15f,16,default,axis);
                     m.Stud(frame*new Vector3(.554f,0,.142f),.023f);
-                    m.Stud(frame*new Vector3(.473f,0,.359f),.013f,frame*Vector3.right,Lip);
                 }
                 m.Surface(Blade,m.detail?12:6,blade.Length-1,(u,i)=>{
                     var b=blade[i];
                     float a=u*Tau,c=Mathf.Cos(a),w=c*b.width*.5f;
-                    float thick=.009f+(2.394f-b.r)*.014f;
+                    float thick=.009f+(blade[blade.Length-1].r-b.r)*.014f;
                     float h=Mathf.Sin(a)*thick*(1+.36f*c*side)+.015f*(1-c*c);
                     float twist=side*b.twist*Mathf.Deg2Rad;
                     return frame*new Vector3(b.r,side*b.sweep+w*Mathf.Cos(twist)-h*Mathf.Sin(twist),
                         b.drop+w*Mathf.Sin(twist)+h*Mathf.Cos(twist));
-                },(u,i)=>new Vector2(.5f-.5f*side*Mathf.Cos(u*Tau),(blade[i].r-.592f)/1.802f));
+                },(u,i)=>new Vector2(.5f-.5f*side*Mathf.Cos(u*Tau),(blade[i].r-.592f)/(blade[blade.Length-1].r-.592f)));
             }
         }
 
+        void ShowStage(int next)
+        {
+            if(stage==next || solid==null || solid.Length!=4)return;
+            stage=next;
+            for(int i=0;i<solid.Length;i++){
+                if(!solid[i] || !motion[i] || !discs[i])continue;
+                if(next!=0)discs[i].sharedMesh=(i<2?speeds:rearSpeeds)[next-1];
+                solid[i].enabled=next==0;
+                motion[i].enabled=next!=0;
+            }
+        }
         void LateUpdate()
         {
-            if(core && rotor)rotor.Rotate(0,0,direction*core.GetRPM()*.247f*6*Time.deltaTime,Space.Self);
+            if(!rotor)return;
+            if(!core){ShowStage(0);return;}
+            if(Time.timeScale<=0)return;
+            float rpm=core.GetRPM();
+            float angle=direction*rpm*.247f*6*Time.deltaTime;
+            rotor.Rotate(0,0,angle,Space.Self);
+            if(rearRotor)rearRotor.Rotate(0,0,-angle,Space.Self);
+            if(ratedRpm<=0)return;
+            float ratio=Mathf.Abs(rpm)/ratedRpm;
+            ShowStage(ratio*Time.timeScale<=.1f?0:ratio>.55f?2:1);
         }
     }
 }

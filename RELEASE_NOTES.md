@@ -1,6 +1,28 @@
-# Mercator Family 0.1.2 Beta
+# Mercator Family 0.1.3 Beta
 
-## Two tankers, one REFUEL menu
+## AC-75 gun bay
+
+Removed the donor aircraft's visible ammunition racks above the middle and aft guns. Ammunition capacity and reload timing are unchanged.
+
+## Optional receivers
+
+The [FS-41 Eclipse](https://github.com/Aryx3D/Aryx-s-FS-41-Eclipse/releases/tag/1.2.4) can take fuel through a retractable probe on the right side. The [MC-260 Chimera](https://github.com/Aryx3D/Aryx-MC260-Chimera/releases/tag/1.2.7.1) takes the centre boom through a hatch behind the cockpit. Both work with the KC-75 and KC-75T. Install the aircraft separately. Neither aircraft is bundled.
+
+## Put a tanker on station
+
+Expand the tactical map and press **TNK** on the side of the map. Pick the KC-75 jet or KC-75T propfan, mark the centre, set altitude, radius, speed and turn direction, then press **Request tanker**. The amber preview lets you check the route before changing it. Cyan shows the current assignment.
+
+* Dispatch uses real team stock, AI slots and a compatible airfield. Watch the crew taxi, depart and fly to the assigned area. Each team can have one map order per model.
+* Move an active orbit without spawning a replacement. Use **Return**, then **Confirm** to confirm an early recall. Fuel reserve, lost transfer capacity or substantial damage trigger an automatic return.
+* An incoming missile interrupts refuelling. The game pilot can evade and use available countermeasures. Once clear, the tanker regroups, favours an active allied airborne jammer when available, and returns to its orbit if fit.
+* **REFUEL** remains the way to request a fuel transfer. Fly out to the tanker. It adjusts speed for the selected receiver and resumes the planned profile after service.
+* Matching clients can send orders from their pilot seat. The host checks faction, pilot, stock, location and flight settings. Internet sessions remain experimental.
+
+## Contra-rotating propfans
+
+The AC-75 and KC-75T now drive two ten-blade rows on each of six engines. The new dark spinners keep yellow only on the blade tips. Six synthesized audio loops cover spool-up, exterior, cabin and distance. Rotor speed and sound respond to each engine separately.
+
+## Tanker selection and controls
 
 Call for fuel in the **Brawler** and the AI now looks for the **KC-75T**, powered by the AC-75’s six propfans. Call in an **FS-20** and it prefers the four-jet **KC-75**. Both carry 42 tonnes of extra fuel, four wing hoses and a rigid telescoping centre boom.
 
@@ -27,9 +49,9 @@ Follow **JOIN BOOM** or **JOIN LEFT INNER** on the HUD. The Brawler still takes 
 
 Install **BepInEx 5** and **Blueprinter 2.2.1** separately. With Nuclear Option closed, merge the BepInEx folder from **Mercator-Family.zip** into the game directory. Replace the old DLL and keep one copy. Open **C-75** in the inventory to choose a variant. The source ZIP is for developers.
 
-The same package was built against Cold Front builds 27525286 and 27560655. Offline selection checks on 27560655 passed for all 16 stock types, including fallback. Separate Brawler and FS-20 calls each produced one tanker in taxi. These checks ended before rendezvous.
+The two tested build inputs (27525286 and 27560655) produced identical archives. Game checks used 27560655. See TESTING.md for the exact scope of the flight, editor and loopback checks.
 
-[Flight guide](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.2/README.md) · [Test details](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.2/TESTING.md) · [Credits and asset provenance](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.2/ASSET_PROVENANCE.md)
+[Flight guide](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3/README.md) · [Test details](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3/TESTING.md) · [Credits and asset provenance](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3/ASSET_PROVENANCE.md)
 
 *Unofficial mod by Jpgamer4045d. Generative AI assisted with code, procedural geometry, textures, documentation and testing.*
 
