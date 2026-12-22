@@ -2,30 +2,21 @@
 
 These checks use separate test profiles on Nuclear Option Cold Front, BepInEx 5.4.23.6 and Blueprinter 2.2.1. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
 
-## 0.1.3 beta · local candidate
+## 0.1.3.1 Beta
 
-Use [the inventory](asset-inventory.json) to identify the exact ZIP and DLL. Tests below ran on Steam build 27560655 with the dependencies above and private test instruments. Each section identifies the package and any extra mods.
+The [inventory](asset-inventory.json) identifies the ZIP and DLL. BepInEx loaded Mercator Family 0.1.3.1 in an offline Heartland mission on Steam build 27560655. All 16 stock aircraft passed the tanker preference and fallback checks, including airborne selection and ground dispatch with depleted stock. Both tanker variants also retained their receiver support.
+
+An isolated test used synthetic aircraft definitions for the two removed profiles and an unknown identifier. The eligibility check rejected all three and accepted the stock control. No external aircraft packages were loaded. This test covers registration and tanker selection. It does not repeat the full refuelling or multiplayer trials.
+
+## 0.1.3 Beta
+
+Earlier checks below identify their own builds. These results are retained for comparison.
 
 ### AC-75 rack revision (EE68F367)
 
 In offline Free Flight, forcibly enabling the two cabin rack renderers reproduced the reported external racks on the previous candidate. The action that originally re-enabled them on the player's machine remains unknown. Repeating the same visibility change with this ZIP left no mesh on any of eight rack instances. Both native side mount templates kept their original mesh.
 
 Four aircraft covered all ten gun options. A partial ammo setting followed by a simulated host rearm event restored the full station count, gun count and loaded-plus-reserve sum on all 12 stations. This checks receiving the rearm event, without testing dispatch or pricing. Rebuilding with Steam 27525286 produced the same ZIP as 27560655.
-
-### Aryx receiver revision (2ABB795B)
-
-The release assets from Aryx3D matched the published SHA-256 digests for Eclipse 1.2.4 and Chimera 1.2.7.1. Blueprinter registered both before entering the Mission Editor. Wait for registration to finish on first use. Direct auto-host during bundle conversion aborted registration in a preliminary test. The final ZIP rebuilt identically twice on 27560655.
-
-In offline Heartland editor play, the test controlled formation, velocity at 160 m/s and separation. It left capture, flow, fuel accounting and stowage to the plugin. The same receiver instance was found twice, its tank level rose, the donor level fell, and the original closed mesh returned after breakaway. Both variants disconnected with the request cleared. Manual flying, radio dispatch and online play with these two add-ons remain unverified.
-
-| Tanker | Receiver | Station | Metered kg | Net receiver gain kg |
-|---|---|---|---:|---:|
-| KC-75 | FS-41 | Left inner | 42.0 | 27.2 |
-| KC-75 | MC-260 | Centre | 156.0 | 73.8 |
-| KC-75T | FS-41 | Left inner | 42.0 | 27.2 |
-| KC-75T | MC-260 | Centre | 158.4 | 76.2 |
-
-The interval for net gain includes approach and disconnection with running engines. No changes to the aircraft packages or their engine, tank, weapon or cockpit scripts are required. The Mercator plugin uses two catalogue keys in FleetReceiver.cs and treats the Chimera as a wide aircraft for exclusive use of the tanker.
 
 ### TNK interface revision (AF6E60E3)
 

@@ -1,4 +1,4 @@
-# Mercator Family · 0.1.3 Beta
+# Mercator Family · 0.1.3.1 Beta
 
 Experimental aircraft family for Nuclear Option Cold Front (Steam builds 27525286 and 27560655). Tested with BepInEx 5.4.23.6 and Blueprinter 2.2.1. Install those dependencies separately. With the game closed, merge the included BepInEx folder into the game folder. Replace any earlier MercatorVTOL.dll. Keep only one copy. Keep the mod enabled for saves using JP_C75V, JP_C75S, JP_AC75, JP_KC75 or JP_KC75T. Remove BepInEx/plugins/MercatorVTOL and restart before joining an unmodded server.
 
@@ -19,7 +19,7 @@ Choose **C-75** in the inventory at a Mercator base. Select the original **C-75*
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.3]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.3.1]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. A previous build could stop at an AutoAim parameter called `toDestination`. Check for a duplicate older DLL if that message returns. A bay extension can add or move cargo slots. The tanker and gunship still need their original rocket and dorsal fittings. The gunship also needs the forward power socket.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all six. All aircraft stay registered for saved missions and multiplayer.
 
@@ -80,7 +80,6 @@ In matching multiplayer, clients issue requests from the pilot seat. The host ch
 
 * **Centre boom** — C-75 Mercator, SFB-81 Darkreach, AB-4 Alkyon, A-19 Brawler, FS-12 Revoker and Q-4D Hammerhead. The Revoker's fuel door sits behind the cockpit. The Mercator variants, FS-32SV, Courier, AAC-29 and BG-280 retain their existing doors. The optional A-10 adapter requires an identifiable nose and remains experimental.
 * **Wing baskets** — EW-25 Medusa, KR-67 Ifrit, FS-20 Vortex, T/A-30 Compass, VT-7 Vagrant, CI-22 Cricket, UH-90 Ibis, SAH-46 Chicane and VL-49 Tarantula. Vortex and Ifrit Family probes take priority when present. The Monarch keeps its own fitting. The Ibis and Chicane extend longer probes forward. From left to right the hoses extend 15, 39, 18 and 36 m. Keep clear of the rotors.
-* **Optional Aryx aircraft** — the FS-41 Eclipse extends a probe on the right side of the cockpit. Use a wing basket. The MC-260 Chimera opens a dorsal door behind the cockpit. Use the centre boom with the other stations clear. Both can receive from the KC-75 or KC-75T at 160 m/s. Install the aircraft separately.
 * **Experimental** — the hidden UFO uses the boom with exclusive access to the tanker.
 * **Receiving in another KC-75** — select **End Service**, wait for the boom and hoses to stow, then request a tanker. Disconnect and close the door before offering service again.
 

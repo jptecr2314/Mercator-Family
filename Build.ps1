@@ -13,7 +13,7 @@ $csc = (Resolve-Path -LiteralPath "$CompilerDir/csc.exe").Path
 $metadata = Get-Content -LiteralPath "$PSScriptRoot/meta.json" -Raw | ConvertFrom-Json
 $version = $metadata.artifact.version
 $name = 'Mercator-Family.zip'
-if ($metadata.artifact.fileName -ne $name -or $version -notmatch '^\d+\.\d+\.\d+$') {throw 'Invalid package version'}
+if ($metadata.artifact.fileName -ne $name -or $version -notmatch '^\d+\.\d+\.\d+(?:\.\d+)?$') {throw 'Invalid package version'}
 $plugin = Get-Content -LiteralPath "$PSScriptRoot/src/MercatorVtol/Mercator.cs" -Raw
 if (!$plugin.Contains("BepInPlugin(Id, `"Mercator Family`", `"$version`")")) {throw 'Inconsistent plugin version'}
 function Test-InputHash([string]$File,[string]$Expected) {
@@ -58,9 +58,9 @@ if ($LASTEXITCODE) {throw 'Mercator compilation failed'}
 # BepInEx may reuse cached plugin metadata when an update has the previous ZIP timestamp.
 # Encode the release in two-second units (DOS ZIP precision) for reproducible upgrades.
 $release = [version]$version
-if ($release.Minor -ge 1000 -or $release.Build -ge 1000) {throw 'Version exceeds ZIP stamp layout'}
+if ($release.Minor -ge 1000 -or $release.Build -ge 1000 -or $release.Revision -ge 100) {throw 'Version exceeds ZIP stamp layout'}
 $stamp = [DateTimeOffset]::new(2026,12,20,0,0,0,[TimeSpan]::Zero).AddSeconds(
-    2.0 * (1000000.0 * $release.Major + 1000 * $release.Minor + $release.Build))
+    2.0 * (100 * (1000000.0 * $release.Major + 1000 * $release.Minor + $release.Build) + [Math]::Max(0,$release.Revision)))
 # Stored entries avoid differences between Deflate implementations.
 $files = [ordered]@{
     'BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll' = $dll

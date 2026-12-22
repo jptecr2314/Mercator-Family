@@ -1,4 +1,4 @@
-# Building Mercator Family 0.1.3 Beta
+# Building Mercator Family 0.1.3.1 Beta
 
 Use Windows with PowerShell 7.2 or later and .NET Framework 4.8. Build into a fresh output folder. The script reads the game and BepInEx files in place and writes only to the output directory.
 

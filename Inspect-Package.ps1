@@ -24,7 +24,7 @@ try {
         $md=[Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
         $identity=$md.GetAssemblyDefinition()
         if ($md.GetString($identity.Name) -cne 'MercatorVTOL' -or
-            $identity.Version -ne [version]($meta.artifact.version+'.0')) {throw 'Assembly identity mismatch'}
+            $identity.Version -ne [version]($meta.artifact.version -replace '^([0-9]+[.][0-9]+[.][0-9]+)$','${1}.0')) {throw 'Assembly identity mismatch'}
         $directory=$pe.PEHeaders.CorHeader.ResourcesDirectory
         $contents=$pe.GetSectionData($directory.RelativeVirtualAddress)
         $resources=[ordered]@{}

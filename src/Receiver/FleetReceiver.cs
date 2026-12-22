@@ -31,10 +31,6 @@ namespace JP.MercatorVtol.Receiver
             ["UtilityHelo1"]=new(5.96f,"nose",-1.51f,3.28f,true),
             ["AttackHelo1"]=new(5.21f,"nose",-.63f,2.68f,true),
             ["QuadVTOL1"]=new(14.90f,"nose",-3.27f,1.34f,true),
-            // Optional Aryx aircraft. Use the fixed cockpit skin below the
-            // Eclipse canopy and the upper neck behind the Chimera windscreen.
-            ["Aryx_Interceptor1"]=new(7.28f,"Aryx_Interceptor1_Cockpit",-.08f,1.98f,true),
-            ["Aryx_CargoPlane1"]=new(6.52f,"Aryx_Cargo1_Fuselage_Neck"),
             ["JP_MV52T_Monarch"]=new(13.68f,"cockpit|skin",-2.14f,1.78f,true),
             ["JP_FS32SV"]=new(9.53f,"FS32SV_Nariz__Fuselagem"),
             ["CargoJet1"]=new(23.13f),["JP_C75V"]=new(23.13f),["JP_C75S"]=new(23.13f),
@@ -54,7 +50,7 @@ namespace JP.MercatorVtol.Receiver
         internal static bool Dorsal(Aircraft a)=>a&&a.definition&&!KCPort.Existing(a)&&ProfileFor(a,out var p)&&!p.side;
         static bool Helicopter(Aircraft a)=>a.definition.jsonKey is "UtilityHelo1" or "AttackHelo1";
         internal static bool Wide(Aircraft a)=>a&&a.definition&&ProfileFor(a,out var p)&&
-            (p.station>=11||Helicopter(a)||a.definition.jsonKey is "EW1" or "UFO" or "Aryx_CargoPlane1");
+            (p.station>=11||Helicopter(a)||a.definition.jsonKey is "EW1" or "UFO");
         static Quaternion ProbeRotation(Aircraft a)=>Helicopter(a)?Quaternion.Euler(-2,8,0):Quaternion.Euler(-7,19,0);
         internal static Vector3 Estimate(Aircraft a){
             var port=KCPort.Fitted(a);

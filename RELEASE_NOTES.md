@@ -1,12 +1,14 @@
-# Mercator Family 0.1.3 Beta
+# Mercator Family 0.1.3.1 Beta
+
+## Receiver update
+
+This hotfix removes the two optional receiver profiles introduced in 0.1.3. The KC-75 and KC-75T retain their earlier receiver list. Update the host and all clients together.
+
+## Included from 0.1.3
 
 ## AC-75 gun bay
 
 Removed the donor aircraft's visible ammunition racks above the middle and aft guns. Ammunition capacity and reload timing are unchanged.
-
-## Optional receivers
-
-The [FS-41 Eclipse](https://github.com/Aryx3D/Aryx-s-FS-41-Eclipse/releases/tag/1.2.4) can take fuel through a retractable probe on the right side. The [MC-260 Chimera](https://github.com/Aryx3D/Aryx-MC260-Chimera/releases/tag/1.2.7.1) takes the centre boom through a hatch behind the cockpit. Both work with the KC-75 and KC-75T. Install the aircraft separately. Neither aircraft is bundled.
 
 ## Put a tanker on station
 
@@ -51,7 +53,7 @@ Install **BepInEx 5** and **Blueprinter 2.2.1** separately. With Nuclear Option 
 
 The two tested build inputs (27525286 and 27560655) produced identical archives. Game checks used 27560655. See TESTING.md for the exact scope of the flight, editor and loopback checks.
 
-[Flight guide](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3/README.md) · [Test details](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3/TESTING.md) · [Credits and asset provenance](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3/ASSET_PROVENANCE.md)
+[Flight guide](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.1/README.md) · [Test details](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.1/TESTING.md) · [Credits and asset provenance](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.1/ASSET_PROVENANCE.md)
 
 *Unofficial mod by Jpgamer4045d. Generative AI assisted with code, procedural geometry, textures, documentation and testing.*
 
