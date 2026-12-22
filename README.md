@@ -1,4 +1,4 @@
-# Mercator Family · 0.1.3.1 Beta
+# Mercator Family · 0.1.3.5 Beta
 
 Experimental aircraft family for Nuclear Option Cold Front (Steam builds 27525286 and 27560655). Tested with BepInEx 5.4.23.6 and Blueprinter 2.2.1. Install those dependencies separately. With the game closed, merge the included BepInEx folder into the game folder. Replace any earlier MercatorVTOL.dll. Keep only one copy. Keep the mod enabled for saves using JP_C75V, JP_C75S, JP_AC75, JP_KC75 or JP_KC75T. Remove BepInEx/plugins/MercatorVTOL and restart before joining an unmodded server.
 
@@ -6,12 +6,22 @@ Choose **C-75** in the inventory at a Mercator base. Select the original **C-75*
 
 **Download check** — Use the [official releases](https://github.com/jptecr2314/Mercator-Family/releases). Compare the ZIP's SHA-256 with the value on the matching release. If security software blocks a download, leave it blocked. Report the release, detection name and security intelligence version without posting private paths. A matching hash confirms file identity only.
 
+### Paint schemes
+
+The five variants accept the stock **C-75 Mercator** livery tag on their shared airframe surfaces. New nacelles, propellers and other custom parts use separate materials. If a paint is missing, compare with the stock C-75 in the same faction and check the livery installation. For a report, include its name, faction and a comparison screenshot.
+
+### Finding the controls
+
+**TNK** assigns an orbit. Look on the left below HUD first, then on the right. The button takes the first spare position. The hint appears for eight seconds on first opening the expanded map and reappears on hover. If another mod occupies every page, Mercator leaves those controls intact.
+
+**REFUEL** calls for fuel. In Controls, bind **Radial Menu** to a keyboard or HOTAS button. Open the wheel, point to **REFUEL** for 0.4 seconds, return the stick to centre, then select **Request Refueling**. A quick release on REFUEL lets you reopen the menu within five seconds. Use **Cancel Request** to leave the queue.
+
 ### First flight
 
 | To do this | Start here |
 | --- | --- |
 | Launch a Hammerhead | In the C-75V loadout, remove the dorsal radar and select **Dorsal → 4× Q-4D**. Fly level, gear up, at 150 m AGL and 95 m/s or more. Hold **Alt + O** for 0.5 s, release and wait for separation. The rack has a separate control outside the weapon wheel. FS-12 and FS-20 are transport only. |
-| Plan a tanker orbit | Expand the map, press **TNK** on the side of the map, choose the model and click **Pick centre**. Select the point and press **Request tanker**. |
+| Plan a tanker orbit | Expand the tactical map. Look for the **TNK** hint next to a side button, choose the model and click **Pick centre**. Select the point and press **Request tanker**. |
 | Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane and Ibis). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow **JOIN LEFT INNER** with a probe or **JOIN BOOM** with a fuel door. |
 | Fly the tanker | Start at 55% for a runway departure. Fly above 500 m AGL. Match the assigned speed below. In **REFUEL**, choose **Available for Refueling**, **Deploy Boom & Hoses**, then **Clear for Contact** when ready. Use **End Service** before receiving fuel yourself. |
 | Find the gunship controls | Select an AC-75 gun and put the target below the left wing. Follow **PORT** on the display. The middle guns stop 16° below horizontal to clear the propellers. |
@@ -19,7 +29,7 @@ Choose **C-75** in the inventory at a Mercator base. Select the original **C-75*
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.3.1]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.3.5]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. A previous build could stop at an AutoAim parameter called `toDestination`. Check for a duplicate older DLL if that message returns. A bay extension can add or move cargo slots. The tanker and gunship still need their original rocket and dorsal fittings. The gunship also needs the forward power socket.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all six. All aircraft stay registered for saved missions and multiplayer.
 
@@ -67,7 +77,7 @@ Choose KC-75 for runway operations. Two auxiliary tank assemblies replace the ca
 1. Join a faction, expand the tactical map and press **TNK** on the side of the map. Choose **KC-75 Jet** or **KC-75T Prop**. Each faction can maintain one planned orbit of each type.
 2. Choose **Pick centre**, then click the map. Right-click cancels placement. The amber ring is your draft. Keep the entire ring at least 1.8 km inside the map.
 3. Set altitude above sea level (1,500–8,500 m), radius (6–24 km), speed (120–215 m/s for jets, 120–180 m/s for propfans) and left (counterclockwise) or right (clockwise) turns. Try 3,000 m, 10 km and 160 m/s to start. Allow more room for faster aircraft and terrain.
-4. Press **Request tanker**. Your team needs AI dispatch enabled, a free AI slot, spare aircraft and a compatible friendly airbase. The pilot taxis out and takes off. Check the status, measured altitude, speed and fuel while it climbs. The cyan ring marks the assigned orbit.
+4. Press **Request tanker**. Your team needs AI dispatch enabled, aircraft above reserve and a compatible friendly airbase. When all enabled AI slots are occupied, the order waits for a deployment slot. You can edit the queued orbit or press **Cancel** and confirm. A queued order consumes no aircraft. The pilot taxis out and takes off. Check the status, measured altitude, speed and fuel while it climbs. The cyan ring marks the assigned orbit.
 5. Use **Move centre** or change the settings and press **Apply changes** to retask the same aircraft. **Return** requires confirmation. Press **TNK** again to close the page. Closing the map leaves the order active.
 
 The tanker stays on station without a mission countdown. For fuel, use the separate **REFUEL** radio call and fly to the tanker. Its speed adapts to the assigned receiver. Terrain and flight safety can override your settings. A tight turn may take more space than the planned radius.
@@ -115,7 +125,7 @@ An AI KC-75 flying without a map order can accept a friendly request within 50 k
 
 Unengaged AI fighters using the existing Vortex or Ifrit receiver at 16–38% fuel may join. The queue accounts for fuel, pilot requests, distance and waiting time. AI receivers aim for 82% and then drop back. A damaged station, low reserve, an unstable approach, a threat or a timeout can interrupt a sortie. Disable **KC-75 / AI receivers** in the plugin configuration to stop automatic fighter requests. Mercator also respects the Vortex Family AI receivers setting when the integration is active.
 
-**No tanker?** Check the response on the requesting pilot's HUD. **AI LIMIT** means the team has no free AI slot. **NO SPARE AIRFRAME** means the faction needs KC-75 stock above its reserves. It also needs a compatible airbase within 50 km. A teammate can offer service even if the mission has no AI slots. Hosts can set **KC-75 / AI dispatch** to **false** to restrict requests to existing tankers. Only pilot requests can trigger a launch.
+**No tanker?** Check the response on the requesting pilot's HUD. **WAITING FOR AI SLOT** means the team is at capacity. A radio request waits for up to 180 seconds for a slot and can take an available tanker sooner. An orbit order stays queued until cancelled or dispatched, provided dispatch remains possible. **AI LIMIT** or **NO FREE AI SLOT** at request time means the mission currently allows no AI aircraft for your faction. **NO SPARE AIRFRAME** means the faction needs KC-75 stock above its reserves. It also needs a compatible airbase within 50 km. A teammate can offer service even if the mission has no AI slots. Hosts can set **KC-75 / AI dispatch** to **false** to restrict requests to existing tankers. Only pilot requests can trigger a launch.
 
 The KC-75 handles eligible calls when available. Otherwise the Vortex Family's own Buddy system can handle the request. When flying online, confirm that the KC-75 pilot is offering service before making a coordinated request.
 

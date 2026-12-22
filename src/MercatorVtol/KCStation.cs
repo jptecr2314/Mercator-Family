@@ -10,7 +10,7 @@ namespace JP.MercatorVtol
 {
     internal static partial class KCService
     {
-        enum Phase { None, Hangar, Departure, Transit, Orbit, Serving, Defending, Regroup, Recall, Reserve, Damage, Landing }
+        enum Phase { None, Hangar, Departure, Transit, Orbit, Serving, Defending, Regroup, Recall, Reserve, Damage, Landing, Waiting }
         sealed class Plan {
             internal Aircraft requester;
             internal bool remote;
@@ -54,6 +54,7 @@ namespace JP.MercatorVtol
             }
             internal bool Step(){
                 var a=tanker;
+                if(state==Phase.Waiting)return hq && model && dispatch.Value && (!remote || (requester && requester.NetworkHQ==hq && FamilyNet.RemotePilot(requester)));
                 if(ticket!=null)return Time.time<deadline && hq;
                 if(!a||a.disabled||Human(a)||a.NetworkHQ!=hq)return false;
                 var pilot=Seat(a);
@@ -152,6 +153,7 @@ namespace JP.MercatorVtol
             if(old!=null&&old.returning)return "ALREADY RETURNING";
             if(recall){
                 if(old==null)return "NO ACTIVE ORBIT";
+                if(old.state==Phase.Waiting){stations.Remove(old);return "REQUEST CANCELLED";}
                 old.Stop(Phase.Recall);return "RETURN REQUESTED";
             }
             if(!(center.y>=1500&&center.y<=8500&&radius>=6000&&radius<=24000&&speed>=120&&speed<=(turbo?180:215)
@@ -164,14 +166,30 @@ namespace JP.MercatorVtol
             }
             if(!dispatch.Value)return "AI DISPATCH OFF";
             int friends=hq.factionPlayers.Count;
-            int foes=FactionRegistry.GetAllHQs().Where(x=>x&&x!=hq).Sum(x=>x.GetPlayers(false).Count);
-            if(ActiveAI(hq).Count>=hq.AIAircraftLimit+foes*hq.addAIPerEnemyPlayer-friends*hq.reduceAIPerFriendlyPlayer)return "NO FREE AI SLOT";
+            float limit=SlotLimit(hq);
+            if(limit<=0)return "NO FREE AI SLOT";
             if(!hq.AircraftSupply.TryGetValue(model,out var stock)||stock.Count<=hq.reserveAirframes+friends*hq.extraReservesPerPlayer)return "NO SPARE AIRFRAME";
-            var ticket=new Loadout();
-            foreach(var set in model.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets)ticket.mounts.Add(Loadout.Mount.Empty);
-            var plan=new Plan{hq=hq,model=model,ticket=ticket,deadline=Time.time+90,state=Phase.Hangar};
+            if(!hq.GetAirbases().Any(x=>x&&x.CurrentHQ==hq&&x.CanSpawnAircraft(model)))return "NO AVAILABLE AIRBASE";
+            var plan=new Plan{hq=hq,model=model,state=Phase.Waiting};
             plan.Set(center,radius,speed,turn);
             stations.Add(plan);
+            if(Full(hq,limit)||stations.Any(p=>p!=plan&&p.hq==hq&&p.state==Phase.Waiting))return "WAITING FOR AI SLOT";
+            return LaunchPlan(plan);
+        }
+        // One order per model. Claim a normal deployment only when a slot opens.
+        static bool LaunchWaiting(FactionHQ hq){
+            var p=stations.FirstOrDefault(x=>x.hq==hq&&x.state==Phase.Waiting);
+            if(p==null||!p.Step()||Full(hq,SlotLimit(hq)))return false;
+            if(!hq.AircraftSupply.TryGetValue(p.model,out var stock)||stock.Count<=hq.reserveAirframes+hq.factionPlayers.Count*hq.extraReservesPerPlayer){
+                stations.Remove(p);return false;
+            }
+            return LaunchPlan(p)=="LAUNCH ACCEPTED";
+        }
+        static string LaunchPlan(Plan plan){
+            var hq=plan.hq;var model=plan.model;var center=plan.center;
+            var ticket=new Loadout();
+            foreach(var set in model.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets)ticket.mounts.Add(Loadout.Mount.Empty);
+            plan.ticket=ticket;plan.deadline=Time.time+90;plan.state=Phase.Hangar;
             bool launched=false;
             try{
                 foreach(var field in hq.GetAirbases().Where(x=>x&&x.CurrentHQ==hq&&x.CanSpawnAircraft(model))

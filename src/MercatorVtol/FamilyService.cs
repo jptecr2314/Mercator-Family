@@ -10,7 +10,7 @@ namespace JP.MercatorVtol
         internal static Aircraft Assignment(Aircraft a,out uint flags){
             var j=Job(a);
             flags=(Reserved(a)?16u:0)|(j!=null&&j.clear?32u:0)|(j!=null&&j.queue.ContainsKey(a)?64u:0);
-            if(requests.TryGetValue(a,out var c))flags|=c.launched?512u:256u;
+            if(requests.TryGetValue(a,out var c))flags|=c.launched?512u:c.waiting?1280u:256u;
             return j==null?null:j.d==a?j.r:j.d;
         }
     }
@@ -38,7 +38,7 @@ namespace JP.MercatorVtol
         internal static string StatusText(Aircraft a){
             var l=Track(a);
             if(Time.time-l.serviceAt>1.4f)return null;
-            if(l.awaiting)return KCService.Progress(l.launched,l.deadline-Time.time);
+            if(l.awaiting)return KCService.Progress(l.launched,l.deadline-Time.time,l.waitingSlot);
             if(l.queued)return "REFUEL   /   KC-75\nHOLD FOR SEQUENCE";
             var peer=l.assignment;
             if(!peer)return null;
@@ -164,7 +164,7 @@ namespace JP.MercatorVtol
             bool owner=a.LocalSim&&GameManager.IsLocalAircraft(a);
             if((f.op==Op.Probe)!=owner || f.seq<=l.lastStatus)return;
             l.lastStatus=f.seq;l.serviceAt=Time.time;
-            l.awaiting=(f.bits&768)!=0;l.launched=(f.bits&512)!=0;l.deadline=Time.time+f.w;
+            l.waitingSlot=(f.bits&1024)!=0;l.awaiting=(f.bits&768)!=0;l.launched=(f.bits&512)!=0;l.deadline=Time.time+f.w;
             l.assignment=Resolve(f.other);l.reserved=(f.bits&16)!=0;l.clear=(f.bits&32)!=0;l.queued=(f.bits&64)!=0;
             if(tanker){
                 if(u.Travel>0 && f.x<=0)foreach(var h in u.arms)if(h)h.Stow();

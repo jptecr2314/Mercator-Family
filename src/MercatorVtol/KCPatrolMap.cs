@@ -7,6 +7,7 @@ namespace JP.MercatorVtol {
         static bool panel,picking,prop,marked,dirty,confirm;
         static int turn=1;
         static Vector3 mark;
+        static float mapHintUntil;
         static float retryAt,height=3000,km=10,pace=160,feedbackUntil,blockedUntil;
         static string feedback;
         static readonly Color dark=new Color(.063f,.086f,.082f,.96f),header=new Color(.16f,.196f,.185f),
@@ -24,7 +25,7 @@ namespace JP.MercatorVtol {
             get {
                 if(!panel)return default;
                 return new Rect(TankerMfd.Anchor(Scale,300),Screen.height/Scale*.5f-206,300,
-                    confirm||Time.unscaledTime<feedbackUntil?433:412);
+                    433);
             }
         }
         static bool MapOpen=>ActiveWorld && DynamicMap.i && DynamicMap.mapMaximized;
@@ -49,7 +50,7 @@ namespace JP.MercatorVtol {
             FactionHQ hq=null;
             if(ActiveWorld)GameManager.GetLocalHQ(out hq);
             if(mapHQ!=hq || !hq && panel){
-                mapHQ=hq;retryAt=0;blockedUntil=0;
+                mapHQ=hq;mapHintUntil=0;retryAt=0;blockedUntil=0;
                 panel=marked=dirty=picking=confirm=false;
                 reportTimes[0]=reportTimes[1]=0;
             }
@@ -69,7 +70,7 @@ namespace JP.MercatorVtol {
             if(FamilyNet.Authority){
                 string result=Order(mapHQ,prop,new Vector3(mark.x,height,mark.z),km*1000,pace,turn,back);
                 Feedback(result);
-                if(result=="LAUNCH ACCEPTED"||result=="ORBIT UPDATED"||back)dirty=false;
+                if(result=="LAUNCH ACCEPTED"||result=="ORBIT UPDATED"||result=="WAITING FOR AI SLOT"||back)dirty=false;
                 return;
             }
             if(!GameManager.GetLocalAircraft(out Aircraft a)||!LocalPilot(a)){Feedback("ENTER AN AIRCRAFT FIRST");return;}
@@ -125,7 +126,7 @@ namespace JP.MercatorVtol {
             TextAt(new Rect(166,y,85,33),$"{value:0} {unit}",16,white,Mid,true);
         }
         static string PhaseName(Phase p)=>p switch {
-            Phase.None=>"Off station",Phase.Hangar=>"In hangar",Phase.Departure=>"Departing",
+            Phase.Waiting=>"Queued",Phase.None=>"Off station",Phase.Hangar=>"In hangar",Phase.Departure=>"Departing",
             Phase.Transit=>"En route",Phase.Orbit=>"On station",Phase.Serving=>"Refuelling",
             Phase.Defending=>"Evading",Phase.Regroup=>"Regrouping",Phase.Recall=>"Returning",
             Phase.Reserve=>"RTB - fuel",Phase.Damage=>"RTB - damage",_=>"Landing"
@@ -203,13 +204,43 @@ namespace JP.MercatorVtol {
             if(!preview){liveTag=tag;liveName=label;return;}
             Box(tag,new Color(0,0,0,.69f));TextAt(tag,label,15,color,TextAnchor.MiddleCenter,true);
         }
+        // Point to the actual free MFD slot, including right-side layouts.
+        static string FuelHint(){
+            if(Time.unscaledTime>mapAt&&GameManager.playerInput!=null){
+                mapAt=Time.unscaledTime+1;
+                radial=LiftControl.Mapping(GameManager.playerInput,"Radial Menu");
+            }
+            return radial=="Radial Menu"?"Radial Menu  >  hold REFUEL 0.4 s":$"Radial [{radial}]  >  hold REFUEL 0.4 s";
+        }
+        static bool ShowHint(){
+            var key=TankerMfd.KeyBounds();
+            if(key.width<1||key.height<1)return false;
+            if(mapHintUntil==0)mapHintUntil=Time.unscaledTime+8;
+            float scale=Scale;
+            var cursor=new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y);
+            if(Time.unscaledTime>mapHintUntil&&!key.Contains(cursor))return false;
+            float w=264,h=52;
+            float x=TankerMfd.Anchor(scale,w);
+            float y=Mathf.Clamp(key.center.y/scale-h*.5f,3,Screen.height/scale-h-3);
+            if(!chart)chart=PatrolCanvas.Create();
+            if(!chart.gameObject.activeSelf)chart.gameObject.SetActive(true);
+            chart.Begin(scale);
+            origin=Vector2.zero;
+            Box(new Rect(x,y,w,h),dark);
+            Border(new Rect(x,y,w,h),keyEdge);
+            TextAt(new Rect(x+10,y+3,w-20,22),"TNK   Tanker orbit",16,green);
+            TextAt(new Rect(x+10,y+25,w-20,22),FuelHint(),15,ink);
+            chart.Flush();
+            return true;
+        }
         internal static void PatrolPanel(){
             if(!MapOpen||!mapHQ||!TankerMfd.Open){
                 picking=panel=confirm=false;
+                if(MapOpen&&mapHQ&&ShowHint())return;
                 if(chart && chart.gameObject.activeSelf)chart.gameObject.SetActive(false);
                 return;
             }
-            if(!panel){SelectModel(prop);panel=true;}
+            if(!panel){SelectModel(prop);panel=true;mapHintUntil=-1;}
             if(!chart)chart=PatrolCanvas.Create();
             if(!chart.gameObject.activeSelf)chart.gameObject.SetActive(true);
             mouse=new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)/Scale;
@@ -220,6 +251,7 @@ namespace JP.MercatorVtol {
                 var rect=PanelRect;
                 var report=CurrentReport();
                 var phase=(Phase)(report.bits>>4);
+                bool waiting=phase==Phase.Waiting;
                 bool exists=phase!=Phase.None,back=(report.bits&4)!=0;
                 if(exists&&!dirty&&!picking){
                     marked=true;mark=new Vector3(report.x,0,report.z);height=report.y;km=report.w/1000;pace=report.a.x;turn=(report.bits&2)!=0?-1:1;
@@ -246,13 +278,13 @@ namespace JP.MercatorVtol {
                     bool turboprop=Key(new Rect(153,49,133,33),"KC-75T  Prop",prop);
                     if((jet&&prop)||(turboprop&&!prop))SelectModel(turboprop);
                     bool msg=Time.unscaledTime<feedbackUntil;
-                    var stateColor=back||phase==Phase.Defending?gold:exists?green:dim;
+                    var stateColor=waiting||back||phase==Phase.Defending?gold:exists?green:dim;
                     TextAt(new Rect(15,88,120,24),PhaseName(phase),16,stateColor);
                     if(report.other!=0){
                         TextAt(new Rect(125,88,159,24),$"Fuel  {report.a.y:0.0} t",15,ink,Right,true);
                         TextAt(new Rect(15,112,271,22),$"ALT {report.b.y*100:0} m   SPD {report.a.z:0} m/s",15,dim,TextAnchor.MiddleLeft,true);
                     }else{
-                        TextAt(new Rect(15,112,270,22),exists?"Awaiting departure":"Select a point on the map",15,dim);
+                        TextAt(new Rect(15,112,270,22),waiting?"Waiting for a free AI slot":exists?"Awaiting departure":"Select a point on the map",15,dim);
                     }
                     Box(new Rect(14,143,272,1),rule);
                     Adjust(151,"Altitude ASL",ref height,1500,8500,500,"m");
@@ -274,10 +306,11 @@ namespace JP.MercatorVtol {
                     }else TextAt(new Rect(145,315,139,34),picking?"Click on map":"No centre set",15,picking?gold:dim,Right);
                     bool ready=marked&&!picking&&!back&&(!exists||dirty);
                     if(Key(new Rect(14,362,160,36),exists?"Apply changes":"Request tanker",ready,ready))SendOrder(false);
-                    if(Key(new Rect(181,362,105,36),confirm?"Confirm":"Return",confirm,exists&&!back)){
+                    if(Key(new Rect(181,362,105,36),confirm?"Confirm":waiting?"Cancel":"Return",confirm,exists&&!back)){
                         if(confirm)SendOrder(true);else{confirm=true;feedbackUntil=0;}
                     }
-                    if(msg||confirm)TextAt(new Rect(6,401,288,28),confirm?"Return to base?":feedback,14,gold,Mid);
+                    if(!msg&&!confirm&&!exists)TextAt(new Rect(6,400,288,26),FuelHint(),14,dim,Mid);
+                    if(msg||confirm)TextAt(new Rect(6,401,288,28),confirm?(waiting?"Cancel queued tanker?":"Return to base?"):feedback,14,gold,Mid);
 
                 }finally{origin=Vector2.zero;}
             }finally{chart.Flush();}

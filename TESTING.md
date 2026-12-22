@@ -2,6 +2,19 @@
 
 These checks use separate test profiles on Nuclear Option Cold Front, BepInEx 5.4.23.6 and Blueprinter 2.2.1. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
 
+## 0.1.3.5 Beta
+
+The [inventory](asset-inventory.json) records the candidate run on Steam 27560655. A second build against 27525286 produced the same DLL and ZIP.
+
+* **FS-20 Vortex, stock, no external tanks.** The original test credited 350 kg to an airborne receiver at 37%. Its first three tanks took the entire amount. The legacy gauge still read 37% on its next refresh although the tank sum was 49.47%. The updated test spread the credit across ten tanks. The native text in both displays rendered 49% and a capacity test stopped at 2,800 kg. This test injects the fuel credit directly, independent of probe alignment. A delayed read of the physical HUD's raw TMP text property can return the prefab string. The check reads the parsed text after mesh update and the native percentage.
+* **Liveries.** The native metadata filter accepted the stock C-75 name for all five variants, rejected an unrelated name and kept the FS-20 separate. A test texture passed through the native part painting method on 506 of 506 compatible renderer slots across the six aircraft. This does not exercise downloading or loading any specific Workshop package.
+* **Tactical map.** On the expanded Heartland map the TNK hint was adjacent to the fourth left key, outside the map at 1280×720. The native button event, page switches, panel close, model, centre selection mode, altitude, radius, speed, turn, update and confirmed recall were exercised. Panel coordinates were injected in the private harness.
+* **Propfans.** The AC-75 and KC-75T each carried six propfans. The harness drove both rows through seven RPM samples, checking opposite rotation, disc mesh selection and solid blade visibility. Minimum axial clearance between the two blade meshes exceeded 0.21 m at both detail levels.
+* **Stock aircraft.** The 16 stock receiver checks passed for first choice, airborne fallback and dispatch with depleted preferred stock. The two removed receiver IDs and a generic unknown ID were rejected using synthetic definitions only.
+* **Dispatch.** A controlled test occupied the last AI slot, queued an orbit, edited it without a duplicate, then cancelled it. A separate radio request showed a 180-second countdown. After releasing the slot and invoking the native deployment tick, the radio request launched one jet from stock. Zero permitted AI slots remained a refusal. In a separate run, calling immediately after recall correctly reported no compatible base within 50 km while the only nearby heavy launch position was unavailable. The recalled tanker was excluded from taxi/climb assignments.
+* **Private multiplayer.** Two local processes connected via IPv6 loopback. With assisted positioning, the KC-75T metered 283.2 kg to an AB-4 and the client credited 283.1996 kg before engine consumption. The client requested a jet orbit while the AI slot was occupied. After release of the fixture and a native deployment tick, the client moved the orbit and requested return. The client received the three correct acknowledgements and the host counted one jet. Both peers reported outer engine health of 81.08 after a controlled hit. This does not cover internet latency or dedicated servers.
+* **Distribution.** A local manual Microsoft Defender scan of the ZIP and DLL reported no detection in passive mode. Scanner results vary by signature set and machine.
+
 ## 0.1.3.1 Beta
 
 The [inventory](asset-inventory.json) identifies the ZIP and DLL. BepInEx loaded Mercator Family 0.1.3.1 in an offline Heartland mission on Steam build 27560655. All 16 stock aircraft passed the tanker preference and fallback checks, including airborne selection and ground dispatch with depleted stock. Both tanker variants also retained their receiver support.

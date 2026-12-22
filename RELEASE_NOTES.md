@@ -1,4 +1,14 @@
-# Mercator Family 0.1.3.1 Beta
+# Mercator Family 0.1.3.5 Beta
+
+## Tanker dispatch, flight instruments and propfans
+
+* A busy faction can queue a KC-75 or KC-75T orbit. Edit the centre or cancel the order while waiting. The next eligible AI deployment checks stock and airfield availability again. Radio requests can wait up to three minutes for a slot. Mission limits still apply.
+* The expanded map points to the actual TNK button. The hint distinguishes orbit planning from the radial REFUEL command and shows a simple keyboard binding when available.
+* Tankers distribute fuel across intact tanks according to available space. The receiver refreshes both native fuel gauges on transfer.
+* The AC-75 and KC-75T have tapered reduction gear housings with a separate intake under each shaft. Both counter-rotating rows, blade tips and engine audio are retained.
+* The receiver list remains the same as in 0.1.3.1. Update the host and clients together.
+
+## Previous update · 0.1.3.1
 
 ## Receiver update
 
@@ -53,7 +63,7 @@ Install **BepInEx 5** and **Blueprinter 2.2.1** separately. With Nuclear Option 
 
 The two tested build inputs (27525286 and 27560655) produced identical archives. Game checks used 27560655. See TESTING.md for the exact scope of the flight, editor and loopback checks.
 
-[Flight guide](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.1/README.md) · [Test details](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.1/TESTING.md) · [Credits and asset provenance](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.1/ASSET_PROVENANCE.md)
+[Flight guide](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.5/README.md) · [Test details](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.5/TESTING.md) · [Credits and asset provenance](https://github.com/jptecr2314/Mercator-Family/blob/v0.1.3.5/ASSET_PROVENANCE.md)
 
 *Unofficial mod by Jpgamer4045d. Generative AI assisted with code, procedural geometry, textures, documentation and testing.*
 

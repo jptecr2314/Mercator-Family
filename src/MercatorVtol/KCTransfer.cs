@@ -86,14 +86,23 @@ namespace JP.MercatorVtol
             if(source)source.UseFuel(Mathf.Max(0,Mathf.Min(amount,source.fuelMass,plane.GetFuelQuantity()-52500)));
         }
         internal static float Credit(Aircraft to,float demand){
-            float sent=0;
-            foreach(var t in to.GetFuelTanks()){
+            // Distribute by free capacity. A sequential fill could leave one
+            // Vortex wing full while its opposite number was still near empty.
+            if(!(demand>0))return 0;
+            var tanks=to.GetFuelTanks();
+            float room=0,sent=0;
+            foreach(var t in tanks)if(Valid(t))room+=Mathf.Max(0,t.FuelCapacity-t.fuelMass);
+            foreach(var t in tanks){
                 if(!Valid(t) || t.FuelCapacity<=0)continue;
                 float old=t.fuelMass;
-                float amount=Mathf.Min(demand-sent,t.FuelCapacity-old);
-                if(amount>.001f && t.Refuel(Mathf.Clamp01((old+amount)/t.FuelCapacity)))sent+=t.fuelMass-old;
-                if(sent>=demand-.001f)break;
+                float space=t.FuelCapacity-old;
+                if(space<=0||room<=0)continue;
+                float amount=Mathf.Min(space,(demand-sent)*Mathf.Min(1,space/room));
+                room-=space;
+                if(amount>0 && t.Refuel(Mathf.Clamp01((old+amount)/t.FuelCapacity)))sent+=t.fuelMass-old;
+                if(sent>=demand)break;
             }
+            if(sent>0&&to.LocalSim&&GameManager.IsLocalAircraft(to))FuelDisplay.Changed(to);
             return sent;
         }
         internal float Pump(Aircraft to,float demand){

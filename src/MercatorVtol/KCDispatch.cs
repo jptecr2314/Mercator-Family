@@ -22,7 +22,8 @@ namespace JP.MercatorVtol
             "ACCELERATE ABOVE 60 M/S","CHECK AUXILIARY CELLS","DEPLOYING","ON STATION",
             "HOLD LEVEL / 160 M/S","CLEARED","STOWING","TANKER LAUNCHED","AWAITING AI LAUNCH",
             "TANKER TAXI / CLIMB","TANKER OUT OF RANGE","TANKER UNAVAILABLE","AI LAUNCH COOLDOWN",
-            "HOLD 78 M/S","HOLD 95 M/S","HOLD 160 M/S","GEAR UP IF FITTED / ABOVE 120 M AND 65 M/S"
+            "HOLD 78 M/S","HOLD 95 M/S","HOLD 160 M/S","GEAR UP IF FITTED / ABOVE 120 M AND 65 M/S",
+            "WAITING FOR AI SLOT"
         };
         static Aircraft recipient;
         static float noticeUntil;
@@ -51,12 +52,17 @@ namespace JP.MercatorVtol
         sealed class Call {
             internal FactionHQ hq;
             internal float until,checkAt;
-            internal bool launched;
+            internal bool launched,waiting;
         }
         static readonly Dictionary<Aircraft,Call> requests=new Dictionary<Aircraft,Call>();
         static readonly Dictionary<FactionHQ,float> departures=new Dictionary<FactionHQ,float>();
         static readonly AccessTools.FieldRef<FactionHQ,List<Aircraft>> ActiveAI=AccessTools.FieldRefAccess<FactionHQ,List<Aircraft>>("activeAIAircraft");
         static ConfigEntry<bool> dispatch;
+        static float SlotLimit(FactionHQ hq){
+            int foes=FactionRegistry.GetAllHQs().Where(x=>x&&x!=hq).Sum(x=>x.GetPlayers(false).Count);
+            return hq.AIAircraftLimit+foes*hq.addAIPerEnemyPlayer-hq.factionPlayers.Count*hq.reduceAIPerFriendlyPlayer;
+        }
+        static bool Full(FactionHQ hq,float limit)=>ActiveAI(hq).Count+stations.Count(p=>p.hq==hq&&p.ticket!=null)>=limit;
         static bool Nearby(Aircraft a,Component other)=>(a.transform.position-other.transform.position).sqrMagnitude<50000f*50000f;
         static string LaunchCheck(Aircraft a,out Airbase[] bases,out AircraftDefinition chosen,AircraftDefinition rejected=null){
             chosen=null;
@@ -64,8 +70,8 @@ namespace JP.MercatorVtol
             if(!dispatch.Value)return "NO TANKER / AI DISPATCH OFF";
             var hq=a.NetworkHQ;
             int friends=hq.factionPlayers.Count;
-            int foes=FactionRegistry.GetAllHQs().Where(x=>x&&x!=hq).Sum(x=>x.GetPlayers(false).Count);
-            if(ActiveAI(hq).Count>=hq.AIAircraftLimit+foes*hq.addAIPerEnemyPlayer-friends*hq.reduceAIPerFriendlyPlayer)return "NO TANKER / AI LIMIT";
+            float limit=SlotLimit(hq);
+            if(limit<=0)return "NO TANKER / AI LIMIT";
             var first=PreferredTanker(a);
             var alternate=first==KC75.Definition?KC75.TurboDefinition:KC75.Definition;
             foreach(var def in new[]{first,alternate}){
@@ -75,12 +81,12 @@ namespace JP.MercatorVtol
                     .OrderBy(x=>(x.transform.position-a.transform.position).sqrMagnitude).ToArray();
                 if(bases.Length==0)continue;
                 chosen=def;
-                return null;
+                return Full(hq,limit)?"WAITING FOR AI SLOT":null;
             }
             return bases==null?"NO TANKER / NO SPARE AIRFRAME":"NO COMPATIBLE BASE WITHIN 50 KM";
         }
         static bool Departing(Flight j,FactionHQ hq){
-            if(!j.d||j.d.NetworkHQ!=hq||Human(j.d)||!Live(j.d)||!j.unit||j.unit.Paused||j.d.radarAlt>350)return false;
+            if(!j.d||j.d.NetworkHQ!=hq||FindPlan(j.d)?.returning==true||Human(j.d)||!Live(j.d)||!j.unit||j.unit.Paused||j.d.radarAlt>350)return false;
             var state=Seat(j.d)?.currentState;
             return state is AIPilotTaxiState||state is AIPilotTakeoffState||Bot(j.d)&&!Danger(j.d);
         }
@@ -92,10 +98,12 @@ namespace JP.MercatorVtol
                 Reply(a,"AI LAUNCH COOLDOWN");return false;
             }
             if(!recent)until=Time.time+180;
-            if(!outbound&&LaunchCheck(a,out _,out _) is string refusal){Reply(a,refusal);return false;}
+            var refusal=outbound?null:LaunchCheck(a,out _,out _);
+            bool waiting=refusal=="WAITING FOR AI SLOT";
+            if(refusal!=null&&!waiting){Reply(a,refusal);return false;}
             KCBridge.Take(a);
-            requests[a]=new Call{hq=a.NetworkHQ,launched=outbound,until=outbound?until:Time.time+30};
-            Reply(a,outbound?"TANKER TAXI / CLIMB":"AWAITING AI LAUNCH");
+            requests[a]=new Call{hq=a.NetworkHQ,launched=outbound,waiting=waiting,until=outbound?until:Time.time+(waiting?180:30)};
+            Reply(a,waiting?refusal:outbound?"TANKER TAXI / CLIMB":"AWAITING AI LAUNCH");
             return true;
         }
         static bool ValidCaller(Aircraft a,Call c)=>a&&Live(a)&&a.NetworkHQ==c.hq&&(LocalPilot(a)||FamilyNet.RemotePilot(a));
@@ -119,17 +127,23 @@ namespace JP.MercatorVtol
         // Only substitute a normal mission AI deployment. Re-check stock and slots at the actual tick.
         static bool Dispatch(FactionHQ __instance){
             var hq=__instance;
-            if(!hq||requests.Count==0||!ActiveWorld||!FamilyNet.Authority||Time.timeScale<=0)return true;
+            if(!hq||(requests.Count==0&&stations.Count==0)||!ActiveWorld||!FamilyNet.Authority||Time.timeScale<=0)return true;
+            if(stations.Count>0&&LaunchWaiting(hq))return false;
+            if(requests.Count==0)return true;
             var group=requests.Where(e=>e.Value.hq==hq&&!e.Value.launched&&Time.time<e.Value.until&&
                 ValidCaller(e.Key,e.Value)&&CheckReceiver(e.Key)==null&&Choose(e.Key)==null)
                 .OrderBy(e=>e.Value.until).ToArray();
             if(group.Length==0)return true;
             var first=group[0].Key;
             if(flights.Any(j=>Departing(j,hq)&&Nearby(first,j.d))){
-                foreach(var e in group){e.Value.launched=true;e.Value.until=Time.time+180;}
+                foreach(var e in group){e.Value.launched=true;e.Value.until=Time.time+180;e.Value.checkAt=Time.time+5;}
                 return true;
             }
             var reason=LaunchCheck(first,out var bases,out var def);
+            if(reason=="WAITING FOR AI SLOT"){
+                foreach(var e in group)if(!e.Value.waiting){e.Value.waiting=true;e.Value.until=Time.time+180;}
+                return true;
+            }
             while(reason==null){
                 var kit=new Loadout();
                 foreach(var set in def.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets)kit.mounts.Add(Loadout.Mount.Empty);
@@ -154,7 +168,7 @@ namespace JP.MercatorVtol
             Reply(first,reason??"LAUNCH DENIED BY BASE");
             return true;
         }
-        internal static string Progress(bool launched,float seconds)=>"KC-75   /   "+(launched?"TAXI / CLIMB":"AWAITING AI LAUNCH")+
+        internal static string Progress(bool launched,float seconds,bool waiting=false)=>"KC-75   /   "+(launched?"TAXI / CLIMB":waiting?"WAITING FOR AI SLOT":"AWAITING AI LAUNCH")+
             "\nTIMEOUT IN "+Mathf.Max(0,Mathf.CeilToInt(seconds))+" S";
     }
 }

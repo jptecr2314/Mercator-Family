@@ -110,7 +110,7 @@ namespace JP.MercatorVtol
             }else if(cmd!=Command.Back)KCService.Execute(__0,cmd,w.client);
             return false;
         }
-        static readonly string[] Names={"REFUEL\nHOLD","Request Refueling","Cancel Request","Extend Probe","Retract Probe","Disconnect",
+        static readonly string[] Names={"REFUEL\nHOLD 0.4 s","Request Refueling","Cancel Request","Extend Probe","Retract Probe","Disconnect",
             "Available for Refueling","End Service","Deploy Boom & Hoses","Stow Boom & Hoses","Clear for Contact","Breakaway","Back"};
         RadialMenuAction Item(Command c,RadialMenuAction model){
             bool dorsal=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(owner);

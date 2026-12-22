@@ -6,7 +6,7 @@ namespace JP.MercatorVtol {
     internal static partial class KCService {
         static readonly string[] results={"","LAUNCH ACCEPTED","ORBIT UPDATED","RETURN REQUESTED","CHECK FLIGHT PROFILE",
             "MOVE ORBIT INSIDE MAP","NO SPARE AIRFRAME","NO FREE AI SLOT","NO AVAILABLE AIRBASE","AI DISPATCH OFF",
-            "ALREADY RETURNING","NO ACTIVE ORBIT","ORBIT OWNED BY ANOTHER PILOT","MODEL UNAVAILABLE","HOST UNAVAILABLE"};
+            "ALREADY RETURNING","NO ACTIVE ORBIT","ORBIT OWNED BY ANOTHER PILOT","MODEL UNAVAILABLE","HOST UNAVAILABLE","WAITING FOR AI SLOT","REQUEST CANCELLED"};
         static Plan Lookup(FactionHQ hq,bool turbo)=>stations.FirstOrDefault(p=>p.hq==hq&&p.model==(turbo?KC75.TurboDefinition:KC75.Definition));
         static FamilyFrame Snapshot(FactionHQ hq,bool turbo){
             var p=Lookup(hq,turbo);
@@ -38,7 +38,7 @@ namespace JP.MercatorVtol {
                 result="ORBIT OWNED BY ANOTHER PILOT";
             else {
                 result=Order(a.NetworkHQ,turbo,new Vector3(f.x,f.y,f.z),f.w,f.a.x,(f.bits&2)!=0?-1:1,(f.bits&4)!=0);
-                if(result=="LAUNCH ACCEPTED"||result=="ORBIT UPDATED"){
+                if(result=="LAUNCH ACCEPTED"||result=="ORBIT UPDATED"||result=="WAITING FOR AI SLOT"){
                     var owner=Lookup(a.NetworkHQ,turbo);owner.remote=true;owner.requester=a;
                 }
             }
@@ -53,7 +53,7 @@ namespace JP.MercatorVtol {
             int i=(int)(f.bits&1);
             reports[i]=f;reportTimes[i]=Time.time+4;
             if(f.seq>0&&f.seq<results.Length&&prop==(i==1)){
-                if(f.seq<=3)dirty=false;
+                if(f.seq<=3||results[f.seq]=="WAITING FOR AI SLOT"||results[f.seq]=="REQUEST CANCELLED")dirty=false;
                 Feedback(results[f.seq]);
             }
         }

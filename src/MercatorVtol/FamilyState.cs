@@ -21,7 +21,7 @@ namespace JP.MercatorVtol
             internal float gauge,accounted,applied,gaugeAt=-10,spacing,stamp,serviceAt;
             internal Aircraft lead,assignment;
             internal int selection;
-            internal bool reserved,queued,clear,probe,awaiting,launched;
+            internal bool reserved,queued,clear,probe,awaiting,launched,waitingSlot;
             internal float deadline;
         }
         static ConditionalWeakTable<Aircraft,Link> links=new ConditionalWeakTable<Aircraft,Link>();

@@ -60,6 +60,7 @@ namespace JP.MercatorVtol
             harmony.Patch(AccessTools.Method(typeof(FactionHQ),"DeployAIAircraft"),prefix:new HarmonyMethod(typeof(KCService),nameof(Dispatch)));
             KCBridge.Install(harmony);
             KCWheel.Install(harmony);
+            FuelDisplay.Install(harmony);
             KCScope.Install(harmony);
             TankerMfd.Install(harmony);
             harmony.Patch(AccessTools.Method(typeof(DynamicMap),"MapControls"),prefix:new HarmonyMethod(typeof(KCService),nameof(MapInputAllowed)));
@@ -288,7 +289,7 @@ namespace JP.MercatorVtol
                 string cue=j!=null&&j.r?j.r.definition.code+"   "+(u.Manual&&!u.Commanded?"DEPLOY BOOM & HOSES":!j.clear?(u.Travel<1?"DEPLOYING":!j.Steady?SpeedCue(j.r):"CLEAR VIA REFUEL"):$"{Vector3.Distance(a.transform.position,j.r.transform.position):0} M"):"HOLD 160 M/S";
                 return $"KC-75   /   {status}\n{cue}   FUEL {a.GetFuelLevel()*100:0}%";
             }
-            if(requests.TryGetValue(a,out var call))return Progress(call.launched,call.until-Time.time);
+            if(requests.TryGetValue(a,out var call))return Progress(call.launched,call.until-Time.time,call.waiting);
             if(j!=null&&j.queue.ContainsKey(a))return "REFUEL   /   KC-75\nHOLD FOR SEQUENCE";
             if(Instruments(a,out var u2,out var h,out _,out _)&&h.target==a){
                 float bank=-Mathf.Asin(Mathf.Clamp(u2.transform.right.y,-1,1))*Mathf.Rad2Deg;

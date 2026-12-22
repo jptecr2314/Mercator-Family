@@ -46,7 +46,7 @@ namespace JP.MercatorVtol
                 if(turbo)Propfan.Build(plane);
                 copy.description=(turbo?"Six AC-75 propfans power this tanker. ":"Four jets favour fast rendezvous. ")+
                     "Two internal tanks carry 42 tonnes of extra fuel. Use the four wing hoses for probes or the telescoping centre boom for dorsal fuel doors. Heavy receivers need clear wings. "+
-                    "Start at 55% fuel for an unassisted takeoff. Hold REFUEL in the radial menu to offer service. Fly level above 500 m with gear up. Aim for 78 m/s for Ibis or Chicane, 95 for Cricket or Tarantula, 160 otherwise. Green rings indicate fuel flow.";
+                    "For AI support, expand the map and select TNK. For a manual takeoff, start at 55% fuel. Hold REFUEL for 0.4 s in the radial menu to offer service. Fly level above 500 m with gear up. Aim for 78 m/s for Ibis or Chicane, 95 for Cricket or Tarantula, 160 otherwise. Green rings indicate fuel flow.";
                 p.DefaultFuelLevel=.55f;
                 var old=plane.weaponManager.hardpointSets;
                 var sets=MercatorMounts.External(old);

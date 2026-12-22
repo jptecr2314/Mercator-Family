@@ -163,37 +163,53 @@ namespace JP.MercatorVtol
                 (-2.84f,-.422f,.751f,.76f),(-2.72f,-.41f,.80f,.806f),(-2.38f,-.36f,.94f,.945f),
                 (-1.91f,-.28f,1.089f,1.08f),(-1.36f,-.208f,1.18f,1.17f),
                 (-.74f,-.162f,1.239f,1.224f),(.22f,Axis,1.242f,1.235f),
-                (1.04f,Axis,1.207f,1.184f),(1.57f,Axis,1.132f,1.134f),
-                (1.876f,Axis,1.068f,1.068f),(2.065f,Axis,1.016f,1.016f)};
-            int sides=m.detail?56:20;
+                (.72f,Axis,1.172f,1.168f),(1.09f,Axis,1.045f,1.044f),
+                (1.40f,Axis,.882f,.884f),(1.69f,Axis,.729f,.73f),
+                (1.895f,Axis,.65f,.65f),(2.016f,Axis,.612f,.612f)};
+            int sides=m.detail?56:16;
             m.Surface(Cowl,sides,sections.Length-1,(u,i)=>{
                 var p=sections[i];float a=(u-.25f)*Tau;
                 return new Vector3(p.r*Mathf.Cos(a),p.y+p.h*Mathf.Sin(a),p.z);
             },(u,i)=>new Vector2(u,(sections[i].z+3.70f)/6.4f));
             var center=Vector3.up*Axis;
             void Front(int mat,float z0,float r0,float z1,float r1)=>m.Tube(mat,z0,r0,z1,r1,sides,center);
-            Front(Inlet,2.064f,1.016f,2.083f,1.013f);
-            Front(Alloy,2.083f,1.013f,2.174f,.978f);
-            Front(Lip,2.174f,.978f,2.201f,.936f);
-            Front(Alloy,2.201f,.936f,2.177f,.892f);
-            Front(Cast,2.177f,.892f,2.083f,.864f);
-            Front(Inlet,2.083f,.864f,1.495f,.79f);
-            Front(Black,1.495f,.79f,1.495f,.001f);
-            Front(Cast,1.495f,.614f,1.84f,.529f);
-            // Recess the shaft inside the spinner skirt, leaving a narrow bearing seam.
-            Front(Barrel,1.84f,.529f,RotorZ-.236f,.519f);
+            // Closed reduction case. The prop shafts are carried by a narrow
+            // bearing collar, with the air path in the chin below the gearbox.
+            Front(Cast,2.016f,.612f,2.035f,.606f);
+            Front(Skin,2.035f,.606f,2.11f,.581f);
+            Front(Alloy,2.11f,.581f,2.121f,.571f);
+            Front(Barrel,2.121f,.571f,RotorZ-.236f,.519f);
             Front(Cast,RotorZ-.236f,.519f,RotorZ-.212f,.506f);
             Front(Inlet,RotorZ-.212f,.506f,RotorZ-.212f,.438f);
             Front(Inlet,RotorZ-.212f,.438f,RotorZ-.174f,.438f);
             Front(Black,RotorZ-.174f,.438f,RotorZ-.174f,.001f);
-            // Annular inlet with guide vanes and four deeper shaft supports.
-            if(m.detail)for(int j=0;j<32;j++){
-                float a=Tau*j/32;
-                var q=Quaternion.AngleAxis(a*Mathf.Rad2Deg,Vector3.forward);
-                bool support=j%8==0;
-                m.Block(support?Alloy:Cast,center+P(a,.671f,support?1.931f:1.626f),
-                    new Vector3(support?.40f:.30f,support?.064f:.027f,support?.24f:.153f),.011f,
-                    q*Quaternion.Euler(support?0:21,0,0));
+            if(m.detail)for(int i=0;i<12;i++){
+                var radial=P(Tau*i/12,1,0);
+                m.Stud(center+radial*.594f+Vector3.forward*2.08f,.013f,radial+Vector3.forward*.3f,Cast);
+            }
+            // Rounded rectangular intake. The back of the duct intersects the
+            // cowl well aft of the lip; the visible throat has its own inner wall.
+            (float z,float y,float x,float h)[] duct={
+                (.18f,-1.04f,.53f,.308f),(.62f,-1.051f,.575f,.35f),
+                (1.07f,-1.024f,.55f,.364f),(1.46f,-1.004f,.48f,.334f),
+                (1.77f,-.998f,.422f,.291f),(1.93f,-1.001f,.396f,.261f),
+                (1.996f,-1.002f,.386f,.246f),(2.024f,-1.003f,.372f,.233f),
+                (2.031f,-1.003f,.354f,.216f),(2.017f,-1.003f,.336f,.198f),
+                (1.974f,-1.003f,.325f,.19f),(1.796f,-1.003f,.304f,.173f),
+                (1.788f,-1.003f,0,0)};
+            void Duct(int mat,int start,int end){
+                float Shape(float v)=>Mathf.Sign(v)*Mathf.Pow(Mathf.Abs(v),.65f);
+                m.Surface(mat,m.detail?40:16,end-start,(u,j)=>{
+                    var d=duct[start+j];
+                    return new Vector3(d.x*Shape(Mathf.Cos(Tau*u)),d.y+d.h*Shape(Mathf.Sin(Tau*u)),d.z);
+                },(u,j)=>new Vector2(u,(duct[start+j].z+3.7f)/6.4f));
+            }
+            Duct(Cowl,0,5);Duct(Skin,5,6);Duct(Alloy,6,7);Duct(Lip,7,9);
+            Duct(Cast,9,10);Duct(Inlet,10,11);Duct(Black,11,12);
+            if(m.detail){
+                m.Block(Cast,new Vector3(0,-1.003f,1.886f),new Vector3(.028f,.389f,.147f),.006f,Quaternion.identity);
+                for(int i=-2;i<=2;i++)m.Block(Inlet,new Vector3(0,-1.003f+i*.056f,1.832f),
+                    new Vector3(.618f-.031f*i*i,.012f,.028f),.003f,Quaternion.identity);
             }
             // Double wall and recessed exhaust. Its bore stays below the stock wing fairing.
             Vector3 aft=Vector3.down*.462f;
