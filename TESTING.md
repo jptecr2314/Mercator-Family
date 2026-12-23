@@ -2,6 +2,12 @@
 
 These checks use separate test profiles on Nuclear Option Cold Front, BepInEx 5.4.23.6 and Blueprinter 2.2.1 or 2.2.2. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
 
+## 0.1.4.1 Beta
+
+The release ZIP ran on Steam build 27560655 with Blueprinter 2.2.2. Both tankers spawned together. All four hose pods on each aircraft covered every one of 483 axial samples per rear opening, with the baskets stowed. The KC-75 also passed the same check with the hoses deployed and again after retraction. The hose origins stayed at their previous positions. The two supported Steam builds produced identical ZIPs.
+
+This visual test did not repeat the fuel transfer or multiplayer tests. See the 0.1.4 results below for receiver coverage.
+
 ## 0.1.4 Beta
 
 The release ZIP was built twice against Steam builds 27560655 and 27525286. Both builds produced identical DLL and ZIP hashes. The following tests used the same ZIP on **0.35.3 (27560655)** with BepInEx 5.4.23.6 and Blueprinter 2.2.2. The earlier 0.1.3.6 sections describe development builds.

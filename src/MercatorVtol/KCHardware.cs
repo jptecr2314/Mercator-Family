@@ -66,13 +66,38 @@ namespace JP.MercatorVtol
             // Compensate for the 3.4 m sweep between the two fairleads.
             unit.reach=index switch {0=>39,1=>15,2=>18,3=>36,_=>26};
             var basePod=new AcMesh();
-            basePod.Turn(Cowl,32,(-.23f,.24f),(-.14f,.36f),(.08f,.387f),(.4f,.41f),(1.92f,.39f),(2.52f,.33f),(2.9f,.21f),(3.05f,.08f),(3.09f,0));
-            foreach(float z in new[]{.14f,.46f,1.88f,2.24f})basePod.Collar(Barrel,z,z>2?.369f:.41f,.035f,.004f);
-            basePod.Collar(Ochre,.51f,.414f,.074f);
-            basePod.Turn(Barrel,32,(-.23f,.24f),(-.275f,.216f),(-.275f,.19f),(-.24f,.182f));
-            basePod.Turn(Alloy,32,(-.24f,.182f),(-.275f,.158f),(-.29f,.148f),(-.29f,.136f),(-.26f,.116f));
-            basePod.Turn(Inlet,32,(-.26f,.116f),(-.19f,.071f),(-.185f,0));
-            basePod.Collar(Ochre,-.158f,.348f,.032f,.005f);
+            // Turn winds the outside from aft to forward. Start the rear face
+            // at the hose axis and work out to the shell so it faces aft.
+            const int sides=32;
+            const float exitZ=-.24f;
+            basePod.Turn(Black,sides,(exitZ,0),(exitZ,.036f),(exitZ-.008f,.043f));
+            basePod.Turn(Inlet,sides,(-.248f,.043f),(-.253f,.052f),(-.253f,.068f),(-.243f,.076f),
+                (-.228f,.083f),(-.226f,.097f),(-.235f,.105f),(-.26f,.116f));
+            basePod.Turn(Alloy,sides,(-.26f,.116f),(-.282f,.127f),(-.29f,.136f),(-.29f,.148f),
+                (-.284f,.156f),(-.259f,.168f),(-.256f,.174f));
+            basePod.Turn(Inlet,sides,(-.256f,.174f),(-.256f,.18f),(-.27f,.184f));
+            basePod.Turn(Barrel,sides,(-.27f,.184f),(-.275f,.19f),(-.275f,.216f),
+                (-.269f,.224f),(-.23f,.24f));
+            for(int i=0;i<8;i++)
+                basePod.Stud(P(Tau*(i+.5f)/8,.203f,-.275f),.008f,Vector3.back,Titanium);
+
+            (float z,float r)[] shell={(-.23f,.24f),(-.14f,.36f),(.08f,.387f),(.4f,.41f),
+                (1.92f,.39f),(2.52f,.33f),(2.9f,.21f),(3.05f,.08f),(3.09f,0)};
+            basePod.Turn(Cowl,sides,shell);
+            // Keep the same angular divisions as the pod. Seat both edges
+            // below the skin and follow its taper across each raised band.
+            void Band(int mat,int section,float start,float end,float lift){
+                var a=shell[section];var b=shell[section+1];
+                float R(float z)=>Mathf.Lerp(a.r,b.r,(z-a.z)/(b.z-a.z));
+                basePod.Turn(mat,sides,(start,R(start)-.002f),(start+.003f,R(start+.003f)+lift),
+                    (end-.003f,R(end-.003f)+lift),(end,R(end)-.002f));
+            }
+            Band(Barrel,2,.14f,.175f,.004f);
+            Band(Barrel,3,.46f,.495f,.004f);
+            Band(Barrel,3,1.88f,1.915f,.004f);
+            Band(Barrel,4,2.24f,2.275f,.004f);
+            Band(Ochre,3,.51f,.584f,.002f);
+            Band(Ochre,0,-.176f,-.144f,.003f);
             // Swept shoe enters the fixed wing skin forward of the aileron hinge.
             // Loft into a broad fillet at both skins. Keep the front of the shoe
             // behind the leading edge, even on the shorter outboard chord.
@@ -91,7 +116,7 @@ namespace JP.MercatorVtol
             }
             var fairing=basePod.Attach(origin,"KC-75 hose reel").transform;
             unit.outlet=Joint(fairing,"Fairlead");
-            unit.outlet.localPosition=Vector3.back*.24f;
+            unit.outlet.localPosition=Vector3.forward*exitZ;
             unit.head=Receiver.BuddyVisual.Basket(origin);
             unit.head.name="Drogue";
             return unit;

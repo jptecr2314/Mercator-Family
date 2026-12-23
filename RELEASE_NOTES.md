@@ -1,3 +1,7 @@
+# Mercator Family 0.1.4.1 Beta
+
+Fixed the see-through backs of all four wing hose pods on both the KC-75 and KC-75T. The hose now emerges through a recessed metal guide with a seal and retaining bolts. The bands follow the pod taper. The hose exit, deployment logic, fuel transfer and optional support for seven aircraft by Aryx are unchanged.
+
 # Mercator Family 0.1.4 Beta
 
 The FS-41 probe sits between the panels below the right windscreen. The shorter shaft extends at a shallower outward angle. Revised covers, hinges and fittings follow the surrounding skin on supported receivers. The FS-20 and KR-67 retain their previous fittings.
