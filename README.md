@@ -1,6 +1,6 @@
-# Mercator Family · 0.1.3.5 Beta
+# Mercator Family · 0.1.4 Beta
 
-Experimental aircraft family for Nuclear Option Cold Front (Steam builds 27525286 and 27560655). Tested with BepInEx 5.4.23.6 and Blueprinter 2.2.1. Install those dependencies separately. With the game closed, merge the included BepInEx folder into the game folder. Replace any earlier MercatorVTOL.dll. Keep only one copy. Keep the mod enabled for saves using JP_C75V, JP_C75S, JP_AC75, JP_KC75 or JP_KC75T. Remove BepInEx/plugins/MercatorVTOL and restart before joining an unmodded server.
+Experimental aircraft family for Nuclear Option Cold Front (Steam builds 27525286 and 27560655). Use BepInEx 5.4.23.6 and Blueprinter 2.2.1 or 2.2.2. For the optional Aryx aircraft, see the [receiver guide](#optional-companion-for-aircraft-by-aryx). Install those dependencies separately. With the game closed, merge the included BepInEx folder into the game folder. Replace any earlier MercatorVTOL.dll. Keep only one copy. Keep the mod enabled for saves using JP_C75V, JP_C75S, JP_AC75, JP_KC75 or JP_KC75T. Remove BepInEx/plugins/MercatorVTOL and restart before joining an unmodded server.
 
 Choose **C-75** in the inventory at a Mercator base. Select the original **C-75**, the **C-75V** VTOL transport, the **AC-75** gunship, the **C-75S** fast transport, the **KC-75** jet tanker or the **KC-75T** turboprop tanker. Each has its own purchase and stock.
 
@@ -22,14 +22,14 @@ The five variants accept the stock **C-75 Mercator** livery tag on their shared 
 | --- | --- |
 | Launch a Hammerhead | In the C-75V loadout, remove the dorsal radar and select **Dorsal → 4× Q-4D**. Fly level, gear up, at 150 m AGL and 95 m/s or more. Hold **Alt + O** for 0.5 s, release and wait for separation. The rack has a separate control outside the weapon wheel. FS-12 and FS-20 are transport only. |
 | Plan a tanker orbit | Expand the tactical map. Look for the **TNK** hint next to a side button, choose the model and click **Pick centre**. Select the point and press **Request tanker**. |
-| Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane and Ibis). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow **JOIN LEFT INNER** with a probe or **JOIN BOOM** with a fuel door. |
+| Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane, Ibis and RAH-72). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow **JOIN LEFT INNER** with a probe or **JOIN BOOM** with a fuel door. |
 | Fly the tanker | Start at 55% for a runway departure. Fly above 500 m AGL. Match the assigned speed below. In **REFUEL**, choose **Available for Refueling**, **Deploy Boom & Hoses**, then **Clear for Contact** when ready. Use **End Service** before receiving fuel yourself. |
 | Find the gunship controls | Select an AC-75 gun and put the target below the left wing. Follow **PORT** on the display. The middle guns stop 16° below horizontal to clear the propellers. |
 
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.3.5]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.4]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. A previous build could stop at an AutoAim parameter called `toDestination`. Check for a duplicate older DLL if that message returns. A bay extension can add or move cargo slots. The tanker and gunship still need their original rocket and dorsal fittings. The gunship also needs the forward power socket.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all six. All aircraft stay registered for saved missions and multiplayer.
 
@@ -64,7 +64,7 @@ Prices cover the airframe only. The original C-75 keeps its in-game price and de
 
 ## KC-75 and KC-75T Mercator
 
-Both models have independent stock. The Ibis, Chicane, Cricket, Brawler, Tarantula, Compass and Vagrant prefer the KC-75T. Other receivers prefer the KC-75 jet. The Brawler still uses the centre boom at 160 m/s.
+Both models have independent stock. The Ibis, Chicane, Cricket, Brawler, Tarantula, Compass, Vagrant, OA-27 and RAH-72 prefer the KC-75T. Other receivers prefer the KC-75 jet. The Brawler still uses the centre boom at 160 m/s.
 
 The radio service checks available tankers within 50 km first. It prefers the requested model, then weighs distance and queue length within that model. If only the other model is available, it can answer immediately. If neither is available, the first caller determines which model HQ tries to launch. HQ checks team reserves, AI slots and compatible bases. If the preferred model cannot launch, HQ can try the other. An outbound tanker can serve additional callers. Keep the same mod build on all peers. Both tankers can also receive fuel through a dorsal door when their own equipment is stowed and service has ended.
 
@@ -97,7 +97,23 @@ For a proximity join, approach a friendly tanker from behind within 145 m, above
 
 **Flying the AB-4** — put the open door about 14 m aft of the boom pivot and 9 m below it. Keep the wings level and reduce relative speed below 3 m/s. A green ring and a rising kilogram count confirm transfer. Ease back beyond the extension limit to disconnect, or select **Disconnect**.
 
-**How the boom follows you** — the automatic operator steers with two independently moving fins. Local airflow and air density determine how much lift and drag each fin produces. The boom takes time to turn, especially at low airspeed. Make small corrections and let the nozzle settle. The telescoping tube handles changes in distance. Abrupt movement can break contact and stop fuel flow. Use the same build on the host and every client.
+**How the boom follows you** — the automatic operator steers with two independently moving fins. Local airflow and air density determine how much lift and drag each fin produces. The boom takes time to turn, especially at low airspeed. Make small corrections and let the nozzle settle. The telescoping tube handles changes in distance. The swivel at its end aligns the nozzle with the open receptacle and seats the collar against its rim. The green indicator on the nozzle confirms fuel flow. Abrupt movement can break contact and stop fuel flow. Use the same build on the host and every client.
+
+### Optional companion for aircraft by [Aryx](https://github.com/Aryx3D)
+
+Install only the original aircraft you want to fly. All seven aircraft and their assets belong to Aryx and are distributed separately. Mercator fits a receiver to each supported aircraft in flight. Keep matching mods on the host and clients.
+
+| Original aircraft by Aryx | Connection | Preferred tanker | Speed |
+| --- | --- | --- | --- |
+| [OA-27 Cavalier](https://github.com/Aryx3D/Aryx-OA-27-Cavalier/releases) | Boom, behind the canopy | KC-75T | 95 m/s |
+| [RAH-72 Knockout](https://github.com/Aryx3D/Aryx-RAH-72-Knockout/releases) | Basket, nose probe | KC-75T | 78 m/s |
+| [F-16M King Viper](https://github.com/Aryx3D/Aryx-F-16M/releases) | Boom | KC-75 | 160 m/s |
+| [F-22E Strike Raptor](https://github.com/Aryx3D/Aryx_F22E_StrikeRaptor/releases) | Boom | KC-75 | 160 m/s |
+| [MC-260 Chimera](https://github.com/Aryx3D/Aryx-MC260-Chimera/releases) | Boom | KC-75 | 160 m/s |
+| [FS-41 Eclipse](https://github.com/Aryx3D/Aryx-s-FS-41-Eclipse/releases) | Basket | KC-75 | 160 m/s |
+| [F-99 Shrike](https://github.com/Aryx3D/Aryx-s-F-99-Shrike/releases) | Basket | KC-75 | 160 m/s |
+
+In the Eclipse, align the probe on the right side of the cockpit with a wing basket. The probe extends automatically. In the Cavalier, follow **JOIN BOOM** and bring the upper fuselage just behind the cockpit under the nozzle. Use the AAR RX display to judge distance. The Knockout and Chimera need the tanker to themselves. The MiG-15 keeps its original configuration.
 
 ### Request a tanker
 
@@ -106,7 +122,7 @@ The stock FS-20B works with Mercator and its required dependencies. Install the 
 **Optional Ifrit receivers.** Use KR-67 Ifrit Family **0.1.13, port hatch r2** on every machine. That build supplies the left probe and registers the original Ifrit plus the B, both KRB aircraft, NGAD, EKT, X2, U and Z with the tanker. The 0.1.12 build lacks this adapter. Vortex Family is optional. Use one copy of each mod and keep the same set on both ends.
 
 1. Place an allied KC-75 in the mission or have a teammate fly one. Give the tanker fuel in the auxiliary cells and allow room for a wide turn. A serviceable AI tanker orbits while waiting for calls. At reserve or under missile threat, the game's pilot takes over. The nearest available tanker within 50 km gets priority, with a penalty for a busy queue.
-2. Fly the receiver above 120 m AGL with retractable gear up, above 75 m/s (65 m/s for the Chicane and Ibis) and below 98.5% fuel. Hold **REFUEL** in the radial menu for 0.4 seconds. Centre the stick, then release over **Request Refueling**. You can also release on REFUEL and reopen the menu within five seconds.
+2. Fly the receiver above 120 m AGL with retractable gear up, above 75 m/s (65 m/s for the Chicane, Ibis and RAH-72) and below 98.5% fuel. Hold **REFUEL** in the radial menu for 0.4 seconds. Centre the stick, then release over **Request Refueling**. You can also release on REFUEL and reopen the menu within five seconds.
 3. If no KC-75 can answer, the host can use a normal AI deployment. **AWAITING AI LAUNCH** allows 30 seconds for an opportunity. **TAXI / CLIMB** allows up to 180 seconds for departure and climb above 350 m AGL. These timers count simulation time until the request expires. You can cancel during either stage. An aircraft already launched stays in the mission.
 4. Follow the bearing, distance, altitude and speed. On clearance, **JOIN BOOM** directs you to the centre and **JOIN LEFT INNER** to the long left hose. You can use **Open Fuel Door** or **Extend Probe** for a manual opening. **Close Fuel Door**, **Retract Probe**, **Cancel Request** or **Disconnect** ends the request.
 5. Within 400 m, clearance and a deployment command let the probe or door start opening. The tactical screen can show **AAR RX** or **AAR TX** when target and landing video are inactive. Move the diamond toward the centre. Watch the gap and closure rate. Confirm a green ring and a rising kilogram count. When the AI tanker banks, follow the bank cue and match its turn. You retain control of your aircraft.
@@ -115,7 +131,7 @@ The stock FS-20B works with Mercator and its required dependencies. Install the 
 
 Watch the KC-75 cue for the current radial menu binding and the next step. The offer command requires gear up, at least 350 m above terrain, speed above 60 m/s, usable auxiliary fuel above reserve and clear reels. A higher, steady orbit gives the receiver time to join. If you select End Service, use the same menu to reopen the station.
 
-For coordinated service, fly level above 500 m AGL. Aim for **78 m/s** with the Ibis or Chicane, **95 m/s** with the Cricket or Tarantula and **160 m/s** otherwise. These are in-game groundspeed targets. Check weight, terrain and available lift before slowing down. Break away if either aircraft cannot maintain level flight. Hold **REFUEL**, select **Available for Refueling**, then **Deploy Boom & Hoses**. When the assigned pilot is in position, use **Clear for Contact**. **Breakaway** and **Stow Boom & Hoses** interrupt service. **End Service** closes the station.
+For coordinated service, fly level above 500 m AGL. Aim for **78 m/s** with the Ibis, Chicane or RAH-72, **95 m/s** with the Cricket, Tarantula or OA-27 and **160 m/s** otherwise. These are in-game groundspeed targets. Check weight, terrain and available lift before slowing down. Break away if either aircraft cannot maintain level flight. Hold **REFUEL**, select **Available for Refueling**, then **Deploy Boom & Hoses**. When the assigned pilot is in position, use **Clear for Contact**. **Breakaway** and **Stow Boom & Hoses** interrupt service. **End Service** closes the station.
 
 The queue clears one receiver at a time. Automatic proximity mode allows independent contacts. Large aircraft and rotorcraft use the tanker alone to keep adjacent stations clear. Four probe-equipped fighters can use the wing hoses. There is no centre basket.
 

@@ -63,6 +63,16 @@ namespace JP.MercatorVtol.Receiver
                     surfaces[key]=mat;
                 }
             }
+            // Reuse the maps of the worn enamel, including its chipped edges.
+            // These are linear multipliers on the existing grey paint.
+            void Enamel(string key,Color tint){
+                var mat=new Material(Get("BoomPaint")){name="Buddy "+key};
+                mat.SetColor("_BaseColor",tint);
+                surfaces[key]=mat;
+            }
+            Enamel("BoomIvory",new Color(1.79f,1.54f,1.23f));
+            Enamel("BoomRed",new Color(1.31f,.097f,.062f));
+            Enamel("BoomCharcoal",new Color(.067f,.074f,.079f));
             if(!native || native.GetTexture("_BaseMap").width!=2048 || native.GetTexture("_BaseMap").height!=2048){
                 Debug.LogWarning("[Buddy] Unknown mechanical atlas. Using local finishes.");
                 Cover=Walls=new[]{Get("Shell"),Get("Seal"),Get("Seal"),Get("Steel")};return;

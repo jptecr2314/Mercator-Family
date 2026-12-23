@@ -1,10 +1,61 @@
 # Offline verification
 
-These checks use separate test profiles on Nuclear Option Cold Front, BepInEx 5.4.23.6 and Blueprinter 2.2.1. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
+These checks use separate test profiles on Nuclear Option Cold Front, BepInEx 5.4.23.6 and Blueprinter 2.2.1 or 2.2.2. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
+
+## 0.1.4 Beta
+
+The release ZIP was built twice against Steam builds 27560655 and 27525286. Both builds produced identical DLL and ZIP hashes. The following tests used the same ZIP on **0.35.3 (27560655)** with BepInEx 5.4.23.6 and Blueprinter 2.2.2. The earlier 0.1.3.6 sections describe development builds.
+
+### Optional receiver tests
+
+Install the seven original releases linked in the [receiver guide](README.md#optional-companion-for-aircraft-by-aryx). The Heartland tests used a player tanker and assisted receiver position and velocity. Mercator controlled the connections, transferred fuel, disconnected and restored each closed receiver mesh. Net gain includes fuel spent during the test interval.
+
+| Aircraft by Aryx | Original release | Tanker | m/s | Contact | Sent (kg) | Net gain (kg) |
+| --- | --- | --- | --- | --- | --- | --- |
+| FS-41 Eclipse | 1.2.5 | KC-75 | 160 | Basket | 42.0 | 27.2 |
+| F-16M King Viper | 1.2.7 | KC-75 | 160 | Boom | 148.8 | 138.1 |
+| F-22E Strike Raptor | 1.0.6 | KC-75 | 160 | Boom | 146.4 | 136.9 |
+| F-99 Shrike | 1.1.8 | KC-75 | 160 | Basket | 42.0 | 33.6 |
+| MC-260 Chimera | 1.2.9 | KC-75 | 160 | Boom | 151.2 | 69.0 |
+| RAH-72 Knockout | 1.1.4 | KC-75T | 78 | Basket | 42.0 | 41.9 |
+| OA-27 Cavalier | 1.0.4 | KC-75T | 95 | Boom | 124.8 | 121.0 |
+
+The four boom connections had a maximum measured gap of 0.061 mm between the seal and landing face during flow. The Knockout probe tip was 2.399 m ahead of the measured rotor envelope in the test pose. Approach by hand and multiplayer with the optional aircraft remain unverified.
+
+### Without optional aircraft
+
+In a separate profile with the Aryx mods absent, the five variants and the original C-75 spawned together. The stock definition, prefab identity and seven hardpoint groups were preserved. The KC-75 transferred 151.2 kg to the stock C-75 at 160 m/s. Net gain was 123.9 kg. The boom released and the door closed fully.
+
+## 0.1.3.6 Beta · Revised boom
+
+For both KC variants, compare the visible seal at nozzle local Z = 0.226 m to the landing face at receiver local Z = 0.012 m. Measure in LateUpdate after interpolation. The 0.344 m spigot reaches 0.106 m below the skin. Observe the contact band, fuel debit and credit, separation and door closure independently. The flight director tracks a different point at 0.018 m above the skin. Its tracking residual includes control error and can include network delay.
+
+* At 95 m/s an OA-27 received 124.8 kg from a KC-75T while changing relative range and lateral position. Maximum seal offset was 0.016 mm in 222 frames. The RAH-72 hose control received 42 kg.
+* In a two-instance local UDP test with a KC-75T host and an AB-4 client, the receiver was credited 292.8 kg. The maximum measured visual separation was 0.034 mm over 183 host samples and 0.031 mm over 181 client samples. A withdrawal ended flow. Network interpolation placed the rendered receiver farther aft on the host. The displayed pivot reached 33.44 m, while the flight director stayed within 19.30 m. This visual correction cannot authorize a longer contact.
+* At 160 m/s, start the native C-75 about 50 m behind and 11 m below the KC-75 in the test formation. At 44 m behind, the nose door was only 5.32 m aft of the boom pivot and the director rejected it twice. At 50 m it started 11.31 m aft of the pivot. Following approach, 151.2 kg transferred, the seal stayed within 0.061 mm over 275 samples and the door closed after withdrawal. The same ZIP was used at both positions.
+* Formation and speed were assisted. Internet latency and manual approaches remain untested.
+
+## 0.1.3.6 Beta · Optional aircraft by Aryx (initial integration)
+
+Tested on Steam 27560655 with the seven originals installed together. Use a separate profile and the [original releases](README.md#optional-companion-for-aircraft-by-aryx). Launch an allied tanker and receiver from the Heartland mission editor. Retract the gear and approach from aft. Keep the boom door within 18 m of the nozzle for automatic deployment. The Cavalier's door is aft of its pilot, so bring the airframe further forward than a fighter with a nose receptacle.
+
+| Aircraft | Original version | Tanker | m/s | Contact | Transferred kg | Net gain kg |
+| --- | --- | --- | --- | --- | --- | --- |
+| OA-27 | 1.0.4 | KC-75T | 95 | Boom | 124.8 | 121.0 |
+| RAH-72 | 1.1.4 | KC-75T | 78 | Hose | 42.0 | 41.9 |
+| F-16M | 1.2.7 | KC-75 | 160 | Boom | 153.6 | 142.9 |
+| F-22E | 1.0.6 | KC-75 | 160 | Boom | 148.8 | 139.3 |
+| MC-260 | 1.2.9 | KC-75 | 160 | Boom | 156.0 | 100.5 |
+| FS-41 | 1.2.5 | KC-75 | 160 | Hose | 42.0 | 31.8 |
+| F-99 | 1.1.8 | KC-75 | 160 | Hose | 42.0 | 29.7 |
+
+The offline harness assisted formation and velocity. The plugin controlled deployment, contact, transfer and disconnect. All seven aircraft gained fuel, cleared the contact and restored the original mesh on withdrawal. The Knockout probe reached 2.27 m beyond the rotor envelope in the measured pose. Check the Cavalier in profile with the boom clear of the canopy.
+
+Airborne selection, launch eligibility and fallback passed for seven aircraft. The local Cavalier pilot exercised request and cancel through the command handler. A separate run without the originals passed the 16 stock dispatch cases and rejected imitations of the Eclipse and Chimera. Manual flying, unattended rendezvous and network play with these aircraft remain unverified.
 
 ## 0.1.3.5 Beta
 
-The [inventory](asset-inventory.json) records the candidate run on Steam 27560655. A second build against 27525286 produced the same DLL and ZIP.
+The 0.1.3.5 candidate ran on Steam 27560655. A second build against 27525286 produced the same DLL and ZIP.
 
 * **FS-20 Vortex, stock, no external tanks.** The original test credited 350 kg to an airborne receiver at 37%. Its first three tanks took the entire amount. The legacy gauge still read 37% on its next refresh although the tank sum was 49.47%. The updated test spread the credit across ten tanks. The native text in both displays rendered 49% and a capacity test stopped at 2,800 kg. This test injects the fuel credit directly, independent of probe alignment. A delayed read of the physical HUD's raw TMP text property can return the prefab string. The check reads the parsed text after mesh update and the native percentage.
 * **Liveries.** The native metadata filter accepted the stock C-75 name for all five variants, rejected an unrelated name and kept the FS-20 separate. A test texture passed through the native part painting method on 506 of 506 compatible renderer slots across the six aircraft. This does not exercise downloading or loading any specific Workshop package.

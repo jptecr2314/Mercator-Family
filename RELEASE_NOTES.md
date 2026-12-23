@@ -1,3 +1,11 @@
+# Mercator Family 0.1.4 Beta
+
+The FS-41 probe sits between the panels below the right windscreen. The shorter shaft extends at a shallower outward angle. Revised covers, hinges and fittings follow the surrounding skin on supported receivers. The FS-20 and KR-67 retain their previous fittings.
+
+The KC-75 and KC-75T now seat the rigid boom on a swivel fork. A pin, seal and recessed receptacle replace the straight tip. The coupling follows the receiver skin through small changes in angle. Worn paint, machined steel and sliding marks use separate surface maps. The host can display more exposed tube to compensate for delayed remote positions. The physical reach remains 20.5 m.
+
+Optional refuelling support for seven [aircraft by Aryx](README.md#optional-companion-for-aircraft-by-aryx). Install the originals separately. The OA-27, F-16M, F-22E and MC-260 use the centre boom. The RAH-72, FS-41 and F-99 use the wing baskets. Request fuel from the radial menu. The KC-75T is preferred for the Cavalier and Knockout.
+
 # Mercator Family 0.1.3.5 Beta
 
 ## Tanker dispatch, flight instruments and propfans

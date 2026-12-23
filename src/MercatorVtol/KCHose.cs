@@ -107,7 +107,7 @@ namespace JP.MercatorVtol
             }
             probe=null;target=null;settle=tick=0;
             entered=behind=connected=false;
-            alignmentLoss=0;correctingSkew=false;
+            alignmentLoss=0;correctingSkew=false;remoteAdvance=Vector3.zero;
             if(Flowing && band)band.sharedMaterial=BuddyVisual.Lamp(false);
             Flowing=false;
         }

@@ -5,13 +5,17 @@ using static JP.MercatorVtol.AcMesh;
 namespace JP.MercatorVtol
 {
     // Station 5 retains the service and replication slot but has no cable,
-    // fairlead or basket. The nozzle is constrained to the axis of the spar.
+    // fairlead or basket. Only the terminal coupling swivels on the rigid spar.
     public sealed partial class KCHose
     {
         public bool Boom;
         public Transform spar,ram;
         // Serialized so spawned tankers reference the hinges on their own clone.
         [SerializeField] Transform portFin,starboardFin;
+        [SerializeField] Transform coupling,slide;
+        // Distance from the spherical bearing to the director reference, 18 mm
+        // above the skin. The seal lands on the raised lip of the receptacle.
+        const float Neck=.22f;
         BoomFlight flight;
         internal Vector3 FinAngles=>new Vector3(flight.port,flight.starboard,0);
         void SetFins(float port,float starboard){
@@ -34,7 +38,7 @@ namespace JP.MercatorVtol
             spar=Joint(transform,"Boom trunnion");
             ram=Joint(spar,"Telescoping section");
             head=Joint(transform,"Boom director");
-            var shoe=new AcMesh();
+            var shoe=new AcMesh(boom:true);
             var rings=new[]{(-.16f,.31f,.22f,.62f),(.18f,.46f,.42f,1.02f),(.49f,.5f,.66f,1.38f),(.71f,.66f,.81f,1.61f),(1.16f,.73f,.92f,1.76f)};
             shoe.Surface(Plate,32,rings.Length-1,(u,k)=>{
                 var (y,w,z,r)=rings[k];float a=u*Tau;
@@ -47,18 +51,37 @@ namespace JP.MercatorVtol
                 shoe.Stud(outward*.515f,.114f,outward,Alloy);
             }
             shoe.Attach(transform,"Boom saddle");
-            var beam=new AcMesh();
-            beam.Turn(Plate,40,(-.22f,.13f),(0,.29f),(.59f,.313f),(.84f,.262f),(4.32f,.212f),(7.66f,.189f),(8.04f,.225f),(8.8f,.222f),(9.75f,.178f),(10.65f,.164f),(10.79f,.128f));
-            beam.Turn(Barrel,40,(10.78f,.131f),(10.91f,.129f),(10.94f,.117f),(10.94f,.090f));
-            foreach(float z in new[]{.63f,.78f,2.3f,4.31f,6.4f,7.94f,8.88f,10.58f}){
-                float r=z<1?.317f:z<3?.251f:z<5?.219f:z<7?.211f:z<10?.23f:.171f;
-                beam.Collar(Cast,z,r,.037f,.005f);
+            var beam=new AcMesh(boom:true);
+            // Rounded fairing over the drive. The cross-section stays inside
+            // the existing bearing clearance through the ruddervator sweep.
+            var form=new[]{(-.22f,.13f,.13f),(0f,.29f,.29f),(.59f,.313f,.326f),
+                (1.08f,.232f,.298f),(4.32f,.19f,.248f),(6.3f,.18f,.214f),
+                (7.8f,.22f,.233f),(8.9f,.224f,.232f),(9.6f,.313f,.335f),
+                (10.21f,.306f,.323f),(10.66f,.25f,.258f),(10.79f,.208f,.223f)};
+            Vector3 Hull(float u,int k){
+                var (z,w,h)=form[k];float a=u*Tau;
+                return new Vector3(w*Mathf.Cos(a),h*Mathf.Sin(a),z);
             }
-            beam.Collar(Ochre,10.42f,.173f,.16f);
+            beam.Surface(Plate,40,form.Length-1,Hull,(u,k)=>new Vector2(u,form[k].Item1*.63f));
+            foreach(int i in new[]{2,4,5,7,9,10}){
+                var (z,w,h)=form[i];
+                beam.Surface(Cast,40,1,(u,k)=>Hull(u,i)+P(Tau*u,.006f,(k-.5f)*.018f),(u,k)=>new Vector2(u,k));
+            }
+            // Recessed wiper and a dark reveal inside the lip of the housing.
+            beam.Surface(Barrel,40,1,(u,k)=>k==0?Hull(u,form.Length-1):P(Tau*u,.19f,10.813f),(u,k)=>new Vector2(u,k));
+            beam.Turn(Inlet,40,(10.813f,.19f),(10.825f,.179f),(10.76f,.166f),(10.76f,.11f),(10.89f,.108f),(10.89f,.099f));
+            for(int side=-1;side<=1;side+=2){
+                var n=Vector3.right*side;
+                beam.Block(Cast,n*.31f+Vector3.forward*9.86f,new Vector3(.019f,.175f,.57f),.008f);
+                beam.Block(Plate,n*.318f+Vector3.forward*9.86f,new Vector3(.012f,.148f,.53f),.004f);
+                foreach(float z in new[]{9.64f,10.08f})
+                    foreach(float y in new[]{-.05f,.05f})beam.Stud(n*.324f+new Vector3(0,y,z),.012f,n,Barrel);
+                for(int j=0;j<4;j++)beam.Block(Blade,n*.319f+Vector3.forward*(9.756f+.066f*j),new Vector3(.016f,.079f,.031f),.003f);
+            }
             foreach(int s in new[]{-1,1}){
                 var outboard=BoomFlight.Span(s);
                 var normal=BoomFlight.Normal(s);
-                var panel=new AcMesh();
+                var panel=new AcMesh(boom:true);
                 var pivot=Vector3.forward*8.25f;
                 // The root rotates clear of the spar on a short transverse bearing.
                 beam.Tube(Cast,.135f,.143f,.26f,.129f,32,pivot,outboard);
@@ -80,16 +103,43 @@ namespace JP.MercatorVtol
                     int rows=a==0?16:1;
                     float SpanAt(int k)=>Mathf.Lerp(a,b,(float)k/rows);
                     foreach(float sign in new[]{-1f,1f}){
-                        panel.Surface(material,last-first,rows,(u,k)=>Point(SpanAt(k),Chord(u),sign),
+                        panel.Surface(sign<0&&material==Plate?Blade:material,last-first,rows,(u,k)=>Point(SpanAt(k),Chord(u),sign),
                             (u,k)=>new Vector2(.1f+.8f*Chord(u),.1f+.8f*SpanAt(k)),false,sign*s<0);
                     }
                 }
-                Strip(Cast,0,.88f,0,2);
-                Strip(Plate,0,.88f,2,24);
-                Strip(Cast,0,.88f,24,25);
-                Strip(Cowl,0,.88f,25,32);
-                Strip(Ochre,.88f,.94f,0,32);
-                Strip(Barrel,.94f,1,0,32);
+                Strip(Cast,0,.95f,0,2);
+                Strip(Plate,0,.95f,2,24);
+                Strip(Barrel,0,.95f,24,25);
+                Strip(Cowl,0,.95f,25,32);
+                Strip(Barrel,.95f,1,0,32);
+                // Draw the underside markings as strokes on the curved skin,
+                // left to right from the receiver looking up toward the tanker.
+                Vector3 Ink(Vector2 p){
+                    float span=.55f-s*(p.x-1.7f)*.158f;
+                    float clearance=.33f+3.75f*span;
+                    float leading=Mathf.Max(6.89f+span*2.38f-pivot.z,-clearance);
+                    float trailing=Mathf.Min(9.51f+span*.59f-pivot.z,clearance);
+                    float chord=.46f-(p.y-.5f)*.361f/(trailing-leading);
+                    return Point(span,chord,-1)-normal*.002f;
+                }
+                void Stroke(float x,float y,float xx,float yy){
+                    var start=new Vector2(x,y);var end=new Vector2(xx,yy);
+                    var edge=Vector2.Perpendicular((end-start).normalized)*.071f;
+                    int count=Mathf.CeilToInt((end-start).magnitude*6);
+                    for(int j=0;j<count;j++){
+                        var a=Vector2.Lerp(start,end,j/(float)count);
+                        var b=Vector2.Lerp(start,end,(j+1f)/count);
+                        panel.Quad(Skin,Ink(a-edge),Ink(b-edge),Ink(b+edge),Ink(a+edge));
+                    }
+                }
+                Stroke(0,-.07f,0,1.07f);Stroke(.017f,.6f,.6f,-.02f);Stroke(.245f,.36f,.63f,1.03f);
+                Stroke(.90f,.10f,.90f,.90f);Stroke(.86f,.132f,1.032f,-.025f);Stroke(.86f,.868f,1.032f,1.025f);
+                Stroke(.99f,0,1.49f,0);Stroke(.99f,1,1.49f,1);
+                Stroke(1.94f,0,2.61f,0);Stroke(2.59f,-.023f,2.11f,1.034f);
+                Stroke(2.82f,0,3.44f,0);Stroke(2.89f,.05f,2.89f,.52f);
+                Stroke(2.85f,.45f,3.33f,.45f);Stroke(3.29f,.424f,3.47f,.59f);
+                Stroke(3.44f,.55f,3.44f,.9f);Stroke(3.47f,.867f,3.31f,1.026f);
+                Stroke(2.82f,1,3.36f,1);
                 for(int j=0;j<32;j++){
                     float u=j/32f,v=(j+1)/32f;
                     void Cap(float span,float face){
@@ -101,31 +151,163 @@ namespace JP.MercatorVtol
                 if(s>0)portFin=fin;else starboardFin=fin;
             }
             beam.Attach(spar,"Flying boom and ruddervators");
-            var slider=new AcMesh();
-            slider.Turn(Alloy,36,(-9.74f,.095f),(-.59f,.095f),(-.555f,.112f));
-            for(int j=1;j<=9;j++)slider.Collar(j%3==0?Ochre:Cast,-j,.097f,.084f,.002f);
-            slider.Turn(Barrel,32,(-.58f,.112f),(-.43f,.118f),(-.35f,.102f),(-.19f,.099f),(-.13f,.071f));
-            slider.Turn(Titanium,32,(-.146f,.069f),(-.021f,.069f),(.04f,.049f),(.04f,0));
-            slider.Attach(ram,"Sliding tube and nozzle");
+            var slider=new AcMesh(boom:true);
+            // Keep both end fittings and the witness bands at their original
+            // scale. Only the exposed, straight length changes in a network view.
+            slider.Tube(Alloy,-9.74f,.095f,-.53f,.095f,36);
+            slide=slider.Attach(ram,"Sliding tube").transform;
+            var socket=new AcMesh(boom:true);
+            // Axial high-visibility strips and half-metre graduations stay
+            // anchored to the end fitting even during network correction.
+            void Stripe(int mat,float a,float width,float z,float end,float r){
+                socket.Surface(mat,6,1,(u,k)=>P(a+width*(u-.5f),r,k==0?z:end),
+                    (u,k)=>new Vector2(u,k*Mathf.Max(1,(end-z)*2)),false);
+            }
+            for(int s=-1;s<=1;s+=2){
+                float a=s==1?-.31f:Mathf.PI+.31f;
+                Stripe(Blade,a,.95f,-9.73f,-.54f,.096f);
+                Stripe(Lip,a,.61f,-9.73f,-8.07f,.097f);
+                Stripe(Ochre,a,.61f,-8.07f,-2.2f,.097f);
+                Stripe(Lip,a,.61f,-2.2f,-.54f,.097f);
+            }
+            Stripe(Blade,-Tau*.25f,1.04f,-9.73f,-.54f,.096f);
+            for(int j=2;j<=19;j++)
+                Stripe(Skin,-Tau*.25f,j%2==0?.82f:.39f,-j*.5f,-j*.5f+.101f,.097f);
+            // Fair cap, rubber convolutions, enamel and the recessed ball.
+            socket.Turn(Cast,36,(-.553f,.095f),(-.515f,.109f),(-.49f,.113f),(-.21f,.113f));
+            socket.Turn(Skin,40,(-.498f,.111f),(-.481f,.124f),(-.412f,.128f),(-.27f,.128f),(-.25f,.119f),(-.25f,.105f));
+            socket.Collar(Barrel,-.26f,.124f,.016f,.002f);
+            socket.Turn(Inlet,36,(-.255f,.113f),(-.15f,.113f),(-.11f,.093f));
+            for(int j=0;j<7;j++)socket.Collar(Inlet,-.244f+j*.0125f,.121f,.011f,.006f);
+            socket.Turn(Skin,40,(-.16f,.112f),(-.15f,.124f),(-.109f,.124f),(-.089f,.105f),(-.061f,.089f),(-.057f,.066f));
+            socket.Turn(Barrel,40,(-.076f,.066f),(-.054f,.084f),(-.03f,.095f),(0,.10f),(.03f,.095f),(.054f,.084f),(.074f,.066f),(.084f,.035f));
+            socket.Collar(Lip,-.143f,.125f,.023f,.001f);
+            socket.Turn(Inlet,40,(-.079f,.101f),(-.061f,.096f),(-.057f,.084f),(-.056f,.077f));
+            socket.Collar(Titanium,-.091f,.108f,.012f,.002f);
+            socket.Collar(Cast,-.015f,.102f,.026f,.003f);
+            foreach(int s in new[]{-1,1}){
+                var outward=Vector3.right*s;
+                socket.Tube(Barrel,.098f,.021f,.102f,.021f,24,Vector3.zero,outward);
+                socket.Tube(Titanium,.102f,.021f,.103f,.011f,24,Vector3.zero,outward);
+                socket.Tube(Inlet,.103f,.011f,.103f,.0002f,6,Vector3.zero,outward);
+            }
             var light=new AcMesh();
-            light.Collar(Ochre,-.339f,.106f,.062f);
-            band=indicator=light.Attach(ram,"Contact ring");
+            for(int s=-1;s<=1;s+=2){
+                var side=Vector3.right*s;
+                socket.Block(Barrel,side*.128f-Vector3.forward*.384f,new Vector3(.011f,.038f,.128f),.005f);
+                light.Block(Ochre,side*.134f-Vector3.forward*.384f,new Vector3(.007f,.021f,.091f),.002f);
+                foreach(float z in new[]{-.46f,-.295f,-.113f})
+                    socket.Stud(side*.124f+Vector3.forward*z,.0065f,side,Barrel);
+            }
+            // Electrical conduit lies along the fixed shell, clear of the joint.
+            var elbow=new Vector3(0,.166f,-.207f);
+            var entry=new Vector3(0,.113f,-.445f);
+            var exit=new Vector3(0,.11f,-.138f);
+            Vector3 Wire(float u)=>Vector3.Lerp(Vector3.Lerp(entry,elbow,u),Vector3.Lerp(elbow,exit,u),u);
+            for(int i=0;i<12;i++){
+                var a=Wire(i/12f);var d=Wire((i+1)/12f)-a;
+                socket.Tube(i==0||i==11?Titanium:Barrel,-.001f,.0075f,d.magnitude+.001f,.0075f,10,a,d.normalized);
+            }
+            socket.Block(Cast,new Vector3(0,.128f,-.422f),new Vector3(.055f,.029f,.084f),.007f);
+            socket.Block(Skin,new Vector3(0,.116f,-.127f),new Vector3(.038f,.042f,.045f),.007f);
+            socket.Attach(ram,"Shock absorber and swivel housing");
+            coupling=Joint(ram,"Swivel nozzle");
+            var nozzle=new AcMesh(boom:true);
+            nozzle.Turn(Skin,40,(.058f,.074f),(.066f,.098f),(.093f,.106f),(.114f,.105f),(.117f,.084f));
+            nozzle.Collar(Barrel,.061f,.099f,.01f,.002f);
+            nozzle.Collar(Titanium,.072f,.105f,.012f,.002f);
+            nozzle.Turn(Barrel,40,(.106f,.092f),(.144f,.093f),(.176f,.102f),(.205f,.104f),(.221f,.11f));
+            nozzle.Collar(Titanium,.111f,.102f,.01f,.002f);
+            // Opposed keepers flank the valve body and stop before the lip.
+            foreach(int s in new[]{-1,1}){
+                var side=Vector3.right*s;
+                nozzle.Block(Inlet,side*.099f+Vector3.forward*.164f,new Vector3(.018f,.048f,.09f),.007f);
+                nozzle.Block(Cast,side*.107f+Vector3.forward*.158f,new Vector3(.014f,.029f,.084f),.004f);
+                foreach(float z in new[]{.13f,.188f})nozzle.Stud(side*.114f+Vector3.forward*z,.008f,side,Titanium);
+                nozzle.Block(Titanium,side*.099f+Vector3.forward*.206f,new Vector3(.028f,.057f,.017f),.006f);
+            }
+            nozzle.Turn(Black,40,(.208f,.111f),(.221f,.114f),(.226f,.111f),(.226f,.087f));
+            // Keep the guide lands inside the existing 87 mm clearance radius.
+            nozzle.Turn(Cast,40,(.218f,.084f),(.241f,.084f),(.247f,.077f),(.319f,.077f),(.341f,.069f),(.344f,.053f),(.285f,.053f));
+            for(int j=0;j<4;j++){
+                var profile=new[]{(.23f,.081f),(.245f,.087f),(.306f,.087f),(.334f,.075f),(.334f,.067f)};
+                Vector3 Land(float u,int k)=>P(Tau*(j+.5f)/4+(u-.5f)*1.12f,profile[k].Item2,profile[k].Item1);
+                nozzle.Surface(Titanium,10,4,Land,(u,k)=>new Vector2(u,k*.25f),false);
+                foreach(int face in new[]{0,1}){
+                    nozzle.Surface(Barrel,1,4,(u,k)=>{
+                        var v=Land(face,k);
+                        float r=Mathf.Lerp(.069f,profile[k].Item2,u);
+                        return new Vector3(v.x*r/profile[k].Item2,v.y*r/profile[k].Item2,v.z);
+                    },(u,k)=>new Vector2(u,k*.25f),false,face==1);
+                }
+            }
+            nozzle.Turn(Inlet,36,(.285f,.053f),(.285f,0));
+            nozzle.Turn(Cast,32,(.284f,.051f),(.326f,.045f),(.333f,.038f),(.333f,.009f));
+            nozzle.Turn(Black,16,(.333f,.009f),(.333f,0));
+            nozzle.Attach(coupling,"Nozzle, keepers and valve");
+            band=indicator=light.Attach(ram,"Contact windows");
             band.sharedMaterial=BuddyVisual.Lamp(false);
             PoseBoom(Rest(0));
         }
         void PoseBoom(Vector3 point){
             if(point.sqrMagnitude<1)point=Rest(0);
-            spar.localRotation=Quaternion.LookRotation(point,Vector3.up);
-            ram.localPosition=Vector3.forward*Mathf.Clamp(point.magnitude,StowedLength,reach);
-            head.localPosition=spar.localRotation*ram.localPosition;
+            // The director remains in simulation space. Rendering a delayed
+            // aircraft must never extend reach or feed back into the fin solver.
+            head.localPosition=point.normalized*Mathf.Clamp(point.magnitude,StowedLength,reach);
             band=indicator;
+            PresentBoom();
         }
-        // Network snapshots can arrive between physics and interpolation.
-        // Seat the rigid tube against the rendered port for each client frame.
+        // Only the host has a compensated position for a remote receiver.
+        Vector3 remoteAdvance;
+        bool PresentBoom(){
+            bool seated=false;
+            var point=head.localPosition;
+            var axis=point.normalized;
+            if(target&&probe&&Extended&&Live&&KCPort.Intact(probe)){
+                var port=transform.InverseTransformPoint(ProbeTip);
+                var normal=transform.InverseTransformDirection(KCPort.Direction(probe));
+                bool latched=connected&&alignmentLoss==0;
+                // Follow the rendered receiver on both peers, including a host
+                // whose authoritative position includes a longitudinal lag term.
+                float displayLimit=reach+.3f+(FamilyNet.Client&&!target.LocalSim?44f:remoteAdvance.magnitude);
+                if(latched&&port.z< -6&&port.y<0&&port.sqrMagnitude>StowedLength*StowedLength&&
+                    port.sqrMagnitude<displayLimit*displayLimit){
+                    // Keep client range cues in sync between host packets.
+                    if(FamilyNet.Client)head.localPosition=Vector3.ClampMagnitude(port,reach);
+                    seated=true;
+                    point=port;
+                    axis=-normal;
+                }else if(!latched&&Vector3.Dot(axis,-normal)>.3f){
+                    // Blend out the same compensation used for acquisition
+                    // before closing the collar, so it cannot pop at latch.
+                    var offset=transform.InverseTransformDirection(remoteAdvance);
+                    float miss=(point-port-offset).magnitude;
+                    point-=offset*Mathf.SmoothStep(0,1,(6f-miss)/5f);
+                    float gap=(point-port).magnitude;
+                    float blend=Mathf.SmoothStep(0,1,(1.5f-gap)/1.35f);
+                    axis=Vector3.Slerp(axis,-normal,blend);
+                    // Keep the projecting spigot above the lip until centred.
+                    point+=normal*(blend*Mathf.SmoothStep(0,.135f,(gap-.024f)/.16f));
+                }
+            }
+            var pivot=point-axis*Neck;
+            spar.localRotation=Quaternion.LookRotation(pivot,Vector3.up);
+            float stroke=pivot.magnitude;
+            ram.localPosition=Vector3.forward*stroke;
+            coupling.localRotation=Quaternion.FromToRotation(Vector3.forward,Quaternion.Inverse(spar.localRotation)*axis);
+            float scale=Mathf.Max(1,(stroke-10.72f-.53f)/9.21f);
+            slide.localScale=new Vector3(1,1,scale);
+            slide.localPosition=Vector3.forward*(.53f*(scale-1));
+            return seated;
+        }
         void LateUpdate(){
-            if(!Boom||!Flowing||!FamilyNet.Client||!target||!probe||!Extended||!Live)return;
-            var point=transform.InverseTransformPoint(ProbeTip);
-            if(point.z< -6&&point.y<0)PoseBoom(point);
+            if(!Boom||!target||!probe||!Live)return;
+            if(!PresentBoom()&&Flowing&&FamilyNet.Client&&target.LocalSim&&Extended){
+                // A local breakaway may precede the next service packet. The
+                // host still owns fuel accounting and decides the disconnect.
+                Flowing=connected=false;
+                indicator.sharedMaterial=BuddyVisual.Lamp(false);
+            }
         }
         float alignmentLoss;
         Vector3 lastSeat;
@@ -137,7 +319,8 @@ namespace JP.MercatorVtol
             Vector3 idle=Rest(travel),aim=idle;
             bool track=false,slowRemote=false;
             if(target){
-                var world=ProbeTip+FamilyNet.Lag(system.plane,target);
+                remoteAdvance=FamilyNet.Lag(system.plane,target);
+                var world=ProbeTip+remoteAdvance;
                 var relative=transform.InverseTransformPoint(world);
                 var length=relative.magnitude;
                 float speed=(target.rb.GetPointVelocity(ProbeTip)-owner.rb.GetPointVelocity(outlet.position)).magnitude;
@@ -183,6 +366,7 @@ namespace JP.MercatorVtol
             if(settle>=.22f)connected=true;
             if(!connected)return;
             lastSeat=aim;
+            if(!PresentBoom()){Drop();return;}
             tick+=dt;
             if(tick<.1f)return;
             float sent=system.Pump(target,24f*tick);

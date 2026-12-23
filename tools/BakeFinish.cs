@@ -69,6 +69,46 @@ static class BakeFinish
                 }
                 if(seam<.014 && grain+.6*stain>.57){r=g=b=.66;metal=.60;}
                 break;
+            case "BoomPaint":
+            case "BoomStock":
+            case "BoomPiston":
+            case "BoomMark":{
+                bool piston=type=="BoomPiston",paint=type=="BoomPaint",yellow=type=="BoomMark";
+                // Circumferential tool marks on the locking collar. The moving
+                // tube instead picks up long axial streaks through its wiper.
+                double brush=piston?Noise(x,113):Noise(y,319);
+                double dirt=Patch(u,v,13)+.6*Patch(u,v,37)+.34*Patch(u,v,97);
+                double edgeDist=Min(v,1-v);
+                double edgeWear=Sat(1-edgeDist*24);
+                double grime=Sat((stain+.50*dirt-.13)*2.1);
+                double scar=Mask(Dist(2*u+.08*Sin(Tau*v)+.32),.002,n)*Sat(3*dirt);
+                double nick=Sat(5*(dirt+.26*grain+.51*edgeWear-.57));
+                double flake=Sat(2.8*(dirt+.49*edgeWear+.23*grain-.65));
+                if(piston){
+                    double rub=Noise(x,17)*.12+.07*Patch(u,0,64);
+                    double score=(Noise(x,31)>.471?1:0)*Sat(1.2+2*stain);
+                    double grease=Exp(-v*23)+Exp(-(1-v)*44);
+                    r=.61;g=.635;b=.645;metal=.73;smooth=.49+.26*rub-.19*grease;
+                    f+=rub+.15*brush-.105*grime-.22*score-.31*grease;
+                    h+=.023*brush-.034*score;
+                }else{
+                    r=yellow?.86:paint?.46:.29;
+                    g=yellow?.56:paint?.50:.325;
+                    b=yellow?.15:paint?.525:.35;
+                    double wear=Sat(nick*.6+flake+scar);
+                    double oxide=Sat(grime+.34*edgeWear);
+                    double machined=Sat(.20+edgeWear*.60+.28*brush);
+                    double bare=.53+.11*brush;
+                    r+=(bare-r)*wear;g+=(bare-g)*wear;b+=(bare-b)*wear;
+                    f+=.099*dirt+.06*brush-.25*oxide-.13*edgeWear+.044*grain;
+                    b-=.027*oxide;g-=.013*oxide;
+                    metal=Sat((paint||yellow?.16:.44)+wear*.56);
+                    smooth=.29+.11*machined+.17*wear-.12*grime;
+                    ao=1-.13*edgeWear-.10*oxide;
+                    h+=.03*grain-.065*flake-.04*nick-.057*scar+.01*brush;
+                }
+                break;
+            }
             case "Steel":
             case "Slide":
                 double brushing=Noise(x,13)*.052+Noise(y,11)*.035;
@@ -119,9 +159,11 @@ static class BakeFinish
         using(var stream=File.Create(args[0]))
         using(var data=new DeflateStream(stream,CompressionLevel.Optimal))
         using(var file=new BinaryWriter(data)){
-            file.Write(7);
+            file.Write(11);
             Bake(file,"Body",512);Bake(file,"Shell",256);
             Bake(file,"Steel",128);Bake(file,"Slide",256);Bake(file,"Seal",128);
+            Bake(file,"BoomPaint",512);Bake(file,"BoomStock",512);
+            Bake(file,"BoomPiston",256);Bake(file,"BoomMark",128);
             Bake(file,"Cloth",128);Bake(file,"Hose",128);
         }
     }

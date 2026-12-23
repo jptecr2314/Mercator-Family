@@ -28,7 +28,7 @@ try {
         $directory=$pe.PEHeaders.CorHeader.ResourcesDirectory
         $contents=$pe.GetSectionData($directory.RelativeVirtualAddress)
         $resources=[ordered]@{}
-        $maps=[ordered]@{Body=512; Shell=256; Steel=128; Slide=256; Seal=128; Cloth=128; Hose=128}
+        $maps=[ordered]@{Body=512; Shell=256; Steel=128; Slide=256; Seal=128; BoomPaint=512; BoomStock=512; BoomPiston=256; BoomMark=128; Cloth=128; Hose=128}
         $inputs=@{'AC75.Madgms35'="$PSScriptRoot/paint/Madgms35.json";'BuddyFinish.bin'="$built/work/BuddyFinish.bin"}
         $inputs["Propfan.pcm"]="$built/work/Propfan.pcm"
         foreach ($paint in 'Blade','Cowl','Mantlet','Strut') { $inputs["AC75.$paint"]="$PSScriptRoot/paint/$paint.png" }

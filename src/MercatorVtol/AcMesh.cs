@@ -52,7 +52,16 @@ namespace JP.MercatorVtol
         readonly List<(int a,int b)> seams=new();
         readonly SortedDictionary<int,List<int>> tris=new();
         internal readonly bool detail;
-        internal AcMesh(bool detail=true){this.detail=detail;}
+        readonly bool boom;
+        internal AcMesh(bool detail=true,bool boom=false){this.detail=detail;this.boom=boom;}
+        static Material BoomCoat(int slot,Material fallback){
+            string key=slot switch {
+                Plate or Cowl=>"BoomPaint",Barrel or Cast=>"BoomStock",
+                Alloy=>"BoomPiston",Ochre=>"BoomMark",Titanium=>"Steel",
+                Inlet=>"Seal",Skin=>"BoomIvory",Lip=>"BoomRed",Blade=>"BoomCharcoal",_=>null
+            };
+            return key==null?fallback:Receiver.BuddyFinish.Get(key);
+        }
         int Add(Vector3 p,float u,float v)
         {
             verts.Add(p);uv.Add(new Vector2(u,v));return verts.Count-1;
@@ -100,13 +109,20 @@ namespace JP.MercatorVtol
             float height=Mathf.Max(.015f,(Mathf.Abs(r-rim)+Mathf.Abs(z-end))*1.2f);
             Surface(m,detail?count:Math.Min(16,count),1,
                 (u,i)=>origin+rotation*P(u*Tau,i==0?r:rim,i==0?z:end),
-                (u,i)=>new Vector2(u*width,z*1.21f+.12f+height*i));
+                (u,i)=>boom?new Vector2(u,i*Mathf.Max(1,Mathf.Round(height/width))):new Vector2(u*width,z*1.21f+.12f+height*i));
         }
         internal void Turn(int m,int steps,params (float z,float r)[] p)
         {
+            // Map wear to the ends of the actual turned surface, including
+            // bevels. A flat face must occupy UV space even at constant Z.
+            float[] arc=null;
+            if(boom){
+                arc=new float[p.Length];
+                for(int j=1;j<p.Length;j++)arc[j]=arc[j-1]+new Vector2(p[j].z-p[j-1].z,p[j].r-p[j-1].r).magnitude;
+            }
             Surface(m,detail?steps:Math.Min(steps,20),p.Length-1,
                (u,i)=>P(u*Tau,p[i].r,p[i].z),
-               (u,i)=>new Vector2(u*Mathf.Max(.16f,p[0].r*Tau),p[i].z+p[i].r*.32f));
+               (u,i)=>boom?new Vector2(u,arc[i]/Mathf.Max(.001f,arc[p.Length-1])):new Vector2(u*Mathf.Max(.16f,p[0].r*Tau),p[i].z+p[i].r*.32f));
         }
         internal void Collar(int mat,float z,float radius,float len,float fillet=.01f,int steps=36)
         {
@@ -159,7 +175,7 @@ namespace JP.MercatorVtol
             foreach(var pair in tris)
             {
                 if(pair.Key==Airframe){paintIndex=k;mats[k]=skin.Paint;}
-                else mats[k]=catalog[pair.Key];
+                else mats[k]=boom?BoomCoat(pair.Key,catalog[pair.Key]):catalog[pair.Key];
                 mesh.SetTriangles(pair.Value,k++,false);
             }
             mesh.RecalculateBounds();
@@ -168,7 +184,7 @@ namespace JP.MercatorVtol
             foreach(var s in seams)normals[s.a]=normals[s.b]=(normals[s.a]+normals[s.b]).normalized;
             mesh.normals=normals;
             obj.AddComponent<MeshFilter>().sharedMesh=mesh;
-            if(paintIndex>=0)mesh.RecalculateTangents();
+            if(boom||paintIndex>=0)mesh.RecalculateTangents();
             var r=obj.AddComponent<MeshRenderer>();r.sharedMaterials=mats;
             if(paintIndex>=0)
             {

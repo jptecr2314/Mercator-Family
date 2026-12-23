@@ -10,7 +10,7 @@ namespace JP.MercatorVtol.Receiver
 {
     // Coordinates below are search stations, not sockets. Derive the seat
     // and its cover from the installed airframe's exterior triangles.
-    public sealed class FleetReceiver:MonoBehaviour
+    public sealed partial class FleetReceiver:MonoBehaviour
     {
         readonly struct Profile {
             public readonly string mesh;
@@ -24,11 +24,11 @@ namespace JP.MercatorVtol.Receiver
             ["COIN"]=new(4.16f,"nose",-.67f,.88f,true),["UCAV1"]=new(3.12f),
             ["trainer"]=new(5.94f,"nose",-.30f,1.08f,true),
             ["VTOLTrainer1"]=new(5.89f,"nose",-.26f,1.04f,true),
-            ["CAS1"]=new(7.16f),["Fighter1"]=new(3.65f,"fuselage"),
+            ["CAS1"]=new(7.83f),["Fighter1"]=new(3.65f,"fuselage"),
             ["Multirole1"]=new(8.97f,"nose",.04f,1.36f,true),
-            ["EW1"]=new(7.30f,"cheek_R",.44f,1.93f,true),["Darkreach"]=new(13.26f),
+            ["EW1"]=new(7.32f,"cheek_R",.60f,1.93f,true),["Darkreach"]=new(13.26f),
             ["FastBomber1"]=new(11.22f),["UFO"]=new(5.15f,"cockpit_F"),
-            ["UtilityHelo1"]=new(5.96f,"nose",-1.51f,3.28f,true),
+            ["UtilityHelo1"]=new(5.98f,"nose",-1.35f,3.28f,true),
             ["AttackHelo1"]=new(5.21f,"nose",-.63f,2.68f,true),
             ["QuadVTOL1"]=new(14.90f,"nose",-3.27f,1.34f,true),
             ["JP_MV52T_Monarch"]=new(13.68f,"cockpit|skin",-2.14f,1.78f,true),
@@ -38,20 +38,41 @@ namespace JP.MercatorVtol.Receiver
             ["jp_superheavy_ground_test"]=new(25.18f,"Crown"),
             ["JP_AAC29"]=new(25.18f,"Crown"),["jp_bg280_bomber"]=new(25.18f,"Crown")
         };
+        // Optional companion for aircraft by Aryx (github.com/Aryx3D).
+        // Resolve the installed definition only. Do not register or patch prefabs.
+        internal const string Knockout="Aryx_LightHelicopter1", Cavalier="Aryx_PropAttacker1";
+        const string Eclipse="Aryx_Interceptor1";
+        static readonly Dictionary<string,(string code,Profile profile)> aryx=new(){
+            ["Aryx_CargoPlane1"]=("MC-260",new(6.52f,"Aryx_Cargo1_Fuselage_Neck")),
+            ["Aryx_F16M_KingViper"]=("F-16M",new(1.56f,"Aryx_F16M_Fuselage_Cockpit")),
+            ["Aryx_F22E_StrikeRaptor"]=("F-22E",new(1.84f,"Aryx_KingRaptor_Fore")),
+            [Eclipse]=("FS-41",new(7.68f,"Aryx_Interceptor1_Cockpit",-.065f,1.60f,true)),
+            ["Aryx_LightFighter1"]=("F-99",new(5.61f,"Aryx_LightFighter1_Cockpit",-.11f,1.45f,true)),
+            [Knockout]=("RAH-72",new(5.08f,"Aryx_LightHeli1_Fuselage_Nose",-.29f,1.97f,true)),
+            [Cavalier]=("OA-27",new(-3.02f,"Aryx_PropAttacker1_Boom_Upper"))
+        };
         // An optional A-10 may expose a different catalogue key. Only opt in
         // for its explicit aircraft code and an identifiable exterior nose.
         static bool Warthog(Aircraft a)=>a.definition.code is "A-10" or "A-10A" or "A-10C" or "A-10E";
-        internal static bool Supports(Aircraft a)=>models.ContainsKey(a.definition.jsonKey)||Warthog(a);
+        internal static bool Supports(Aircraft a)=>ProfileFor(a,out _);
         static bool ProfileFor(Aircraft a,out Profile p){
             if(models.TryGetValue(a.definition.jsonKey,out p))return true;
+            if(aryx.TryGetValue(a.definition.jsonKey,out var entry)){
+                if(a.definition.code!=entry.code||Encyclopedia.Lookup==null||
+                    !Encyclopedia.Lookup.TryGetValue(a.definition.jsonKey,out var registered)||registered!=a.definition)return false;
+                p=entry.profile;
+                return true;
+            }
             if(!Warthog(a))return false;
             p=new Profile(7.15f,"Thunderbolt");return true;
         }
         internal static bool Dorsal(Aircraft a)=>a&&a.definition&&!KCPort.Existing(a)&&ProfileFor(a,out var p)&&!p.side;
-        static bool Helicopter(Aircraft a)=>a.definition.jsonKey is "UtilityHelo1" or "AttackHelo1";
+        static bool Helicopter(Aircraft a)=>a.definition.jsonKey is "UtilityHelo1" or "AttackHelo1" or Knockout;
         internal static bool Wide(Aircraft a)=>a&&a.definition&&ProfileFor(a,out var p)&&
-            (p.station>=11||Helicopter(a)||a.definition.jsonKey is "EW1" or "UFO");
-        static Quaternion ProbeRotation(Aircraft a)=>Helicopter(a)?Quaternion.Euler(-2,8,0):Quaternion.Euler(-7,19,0);
+            (p.station>=11||Helicopter(a)||a.definition.jsonKey is "EW1" or "UFO" or "Aryx_CargoPlane1");
+        static Quaternion ProbeRotation(Aircraft a)=>a.definition.jsonKey==Eclipse
+            ?Quaternion.Euler(-9,15,0)
+            :Helicopter(a)?Quaternion.Euler(-2,8,0):Quaternion.Euler(-7,19,0);
         internal static Vector3 Estimate(Aircraft a){
             var port=KCPort.Fitted(a);
             if(port&&KCPort.Extended(port))return a.transform.InverseTransformPoint(KCPort.Position(port));
@@ -130,7 +151,7 @@ namespace JP.MercatorVtol.Receiver
             // A spawned nose and main rigidbody can be one physics tick apart.
             // Fit on the matching native mesh in its rest pose, then mount on
             // the live part so a transient offset cannot displace the aperture.
-            if(!VariableDetail&&plane.definition.unitPrefab&&models.ContainsKey(plane.definition.jsonKey)){
+            if(!VariableDetail&&plane.definition.unitPrefab&&model.mesh!="Thunderbolt"){
                 var root=plane.definition.unitPrefab.transform;
                 var rest=root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f=>
                     f.name==skin.name&&f.sharedMesh==closed&&f.GetComponentInParent<UnitPart>(true)?.name==part.name);
@@ -161,8 +182,10 @@ namespace JP.MercatorVtol.Receiver
             }
             // Fit a local tangent plane on the curved fairing before cutting.
             // Steep noses otherwise leave a gap on the aft edge of the door.
-            bool compact=plane.definition.jsonKey is "AttackHelo1" or "COIN" or "VTOLTrainer1";
+            bool compact=plane.definition.jsonKey is "AttackHelo1" or "COIN" or "VTOLTrainer1" or Knockout or "Aryx_LightFighter1";
             float w=side?(compact?.253f:.319f):.182f,h=side?(compact?.109f:.135f):.239f;
+            // Fit between the Eclipse cheek seams without cutting the windshield frame.
+            if(plane.definition.jsonKey==Eclipse){w=.284f;h=.116f;}
             var loop=new Vector3[8];
             bool found=false;
             var original=(Vector3[])coords.Clone();
@@ -194,6 +217,9 @@ namespace JP.MercatorVtol.Receiver
             var lids=new List<int>[mesh.subMeshCount];
             open=PortBody.Cut(mesh,Matrix4x4.TRS(origin,rotation,Vector3.one).inverse*toPlane,loop,"Receiver",lids);
             if(!lids.Any(l=>l.Count>0))throw new Exception("No hatch triangles");
+            // Multirole1 retains its original installation. FS-20 uses BuddyReceiver.
+            revised=plane.definition.jsonKey!="Multirole1" && !plane.definition.jsonKey.StartsWith("JP_KR",StringComparison.Ordinal);
+            if(revised)SelectPanel(lids,Matrix4x4.TRS(origin,rotation,Vector3.one).inverse*toPlane);
             lid=Object.Instantiate(open);lid.name="Refuelling door";
             for(int i=0;i<lids.Length;i++)lid.SetTriangles(lids[i],i,false);
             lid.RecalculateBounds();
@@ -206,12 +232,21 @@ namespace JP.MercatorVtol.Receiver
             hinge.SetParent(frame,false);
             hingePoint=side?loop[4]:loop[6];
             hingeAxis=side?(loop[4]-loop[3]).normalized:(loop[6]-loop[5]).normalized;
+            if(revised&&side&&Vector3.Dot(frame.forward,plane.transform.up)<-.48f){
+                // On a down-facing cheek, the probe passes the upper edge.
+                hingePoint=loop[0];hingeAxis=(loop[0]-loop[7]).normalized;
+            }
             hinge.localPosition=hingePoint;
             var door=new GameObject("Original painted panel"){layer=frame.gameObject.layer};
             door.transform.SetParent(skin.transform,false);door.transform.SetParent(hinge,true);
             door.AddComponent<MeshFilter>().sharedMesh=lid;
             leaf=door.AddComponent<MeshRenderer>();leaf.sharedMaterials=panel.sharedMaterials;
             paint=panel.sharedMaterial;
+            if(revised){
+                BuildFittings(loop,w,h,compact);
+                if(model.mesh=="cockpit|skin")attached=frame.GetComponentsInChildren<Renderer>(true);
+                return;
+            }
             // Match the inner face to the skin and close each edge. Put the
             // bearing on the actual hinge line rather than below the airframe.
             var lining=new AcMesh();
@@ -229,7 +264,7 @@ namespace JP.MercatorVtol.Receiver
             for(int k=0;k<5;k++)
                 lining.Tube((k&1)==0?Cast:Alloy,-span*(k+1)/5f,.014f,-span*k/5f+.0005f,.014f,16,hingePoint,hingeAxis);
             lining.Attach(hinge,"Hatch liner",-hingePoint);
-            var rim=new AcMesh();
+            var rim=new AcMesh(boom:!side);
             for(int k=0;k<8;k++){
                 var a=loop[k];var b=loop[(k+1)%8];
                 Vector3 Low(Vector3 q)=>new Vector3(q.x,q.y,-.182f);
@@ -244,10 +279,13 @@ namespace JP.MercatorVtol.Receiver
                 for(int i=0;i<5;i++){tip=tip.Find("Stage "+(i+1));stages[i]=tip;}
                 tube.localScale=new Vector3(1,1,model.span);
             }else{
-                rim.Turn(Cast,36,(-.179f,.151f),(-.042f,.151f),(-.011f,.133f),(-.011f,.103f),(-.09f,.071f));
-                rim.Turn(Barrel,36,(-.098f,.073f),(-.15f,.071f),(-.15f,0));
+                rim.Turn(Cast,36,(-.179f,.151f),(-.042f,.151f),(-.011f,.133f),(-.011f,.103f),(-.09f,.103f));
+                // Landing face 12 mm above the skin, concentric with the
+                // swivel seal. Leave the full bore clear for the inserted tip.
+                rim.Turn(Alloy,40,(-.011f,.128f),(.007f,.127f),(.012f,.122f),(.012f,.103f),(-.011f,.103f));
+                rim.Turn(Barrel,40,(-.09f,.103f),(-.128f,.103f),(-.15f,.071f),(-.15f,0));
                 rim.Collar(Ochre,-.033f,.146f,.01f,.002f);
-                for(int i=0;i<10;i++)rim.Stud(P(i*Tau/10,.119f,-.009f),.008f,Vector3.forward,Alloy);
+                for(int i=0;i<10;i++)rim.Stud(P(i*Tau/10,.137f,-.018f),.008f,Vector3.forward,Alloy);
                 for(int sign=-1;sign<=1;sign+=2)
                     rim.Block(Titanium,new Vector3(sign*.112f,0,-.042f),new Vector3(.04f,.066f,.049f),.006f);
             }
@@ -261,7 +299,8 @@ namespace JP.MercatorVtol.Receiver
             hinge.gameObject.SetActive(t>0);
             hinge.localRotation=Quaternion.AngleAxis(108*Door,hingeAxis);
             frame.gameObject.SetActive(t>0);
-            if(model.side){
+            if(model.side&&revised)PoseProbe(t);
+            else if(model.side){
                 float swing=Mathf.SmoothStep(0,1,(t-.35f)/.21f);
                 seat.gameObject.SetActive(Door>.04f);tube.gameObject.SetActive(Door>.86f);
                 seat.localPosition=new Vector3(.172f,0,-.094f);
@@ -323,6 +362,7 @@ namespace JP.MercatorVtol.Receiver
         void OnDisable(){Requested=false;travel=0;if(frame&&hinge)Pose(0);}
         void ReleaseGeometry(){
             if(frame)frame.gameObject.SetActive(false);
+            ReleaseFittings();
             if(frame){foreach(var f in frame.GetComponentsInChildren<MeshFilter>(true))if(f.name=="Receiver liner"||f.name=="Hatch liner")Destroy(f.sharedMesh);Destroy(frame.gameObject);}
             if(open)Destroy(open);if(lid)Destroy(lid);
             attached=null;frame=hinge=null;open=lid=derived=null;

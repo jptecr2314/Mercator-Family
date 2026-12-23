@@ -1,9 +1,9 @@
 {
   "id": "jp.nuclearoption.mercatorvtol",
-  "version": "0.1.3.5",
-  "assembly": "0.1.3.5",
-  "packageSHA256": "810FBC23FE57C95851D8C6D21C93AF5EDF923972987EF15B8179ABCC972ABD90",
-  "pluginSHA256": "4332F5A8FF2690CC58FFBF8B7BEBD2B70EC46A3E3C2B7620A47B2ECF54894952",
+  "version": "0.1.4",
+  "assembly": "0.1.4.0",
+  "packageSHA256": "643EA348082BF918A28D7C46721A41F4053673DB62DAFAFB3237245D73BA3FF0",
+  "pluginSHA256": "A5B3ABC015C61F1858C9F17F05E810A329B0A0D76FA2281F279741BFB529FF95",
   "entries": [
     "BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll",
     "README.md",
@@ -27,8 +27,8 @@
       "sha256": "D6D8DF5A1FBB848FB46ACFF248E870C4F2DBCE8D949F16FC00350C0B4EE4FD10"
     },
     "BuddyFinish.bin": {
-      "bytes": 1394240,
-      "sha256": "1CE947EAEBA6CE8C8A6974E36B84A1490DB629EB9DB954F48A32772B0005A593"
+      "bytes": 3718963,
+      "sha256": "8466AED10ABA9AB593E27814026C1D4FB67C8A37F1A3FCADE62F4B79F7227A4E"
     },
     "Propfan.pcm": {
       "bytes": 1152039,
@@ -45,6 +45,10 @@
     "Steel": 128,
     "Slide": 256,
     "Seal": 128,
+    "BoomPaint": 512,
+    "BoomStock": 512,
+    "BoomPiston": 256,
+    "BoomMark": 128,
     "Cloth": 128,
     "Hose": 128
   }

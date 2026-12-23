@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
+using JP.MercatorVtol.Receiver;
 using UnityEngine;
 
 namespace JP.MercatorVtol
@@ -35,8 +36,8 @@ namespace JP.MercatorVtol
         static bool Air(Aircraft a)=>Live(a)&&KCTransfer.Air(a);
         // Simulation targets for the assigned receiver. Never change a player's throttle.
         internal static int ServiceSpeed(Aircraft a)=>a&&a.definition?a.definition.jsonKey switch {
-            "AttackHelo1" or "UtilityHelo1"=>78,
-            "COIN" or "QuadVTOL1"=>95,
+            "AttackHelo1" or "UtilityHelo1" or FleetReceiver.Knockout=>78,
+            "COIN" or "QuadVTOL1" or FleetReceiver.Cavalier=>95,
             _=>160
         }:160;
         internal static string SpeedCue(Aircraft a)=>ServiceSpeed(a) switch {
@@ -132,7 +133,7 @@ namespace JP.MercatorVtol
         // The Brawler, for example, uses the boom at 160 m/s on either model.
         static AircraftDefinition PreferredTanker(Aircraft receiver)=>receiver.definition.jsonKey switch {
             "AttackHelo1" or "UtilityHelo1" or "COIN" or "CAS1" or "QuadVTOL1" or "trainer" or "VTOLTrainer1"
-                =>KC75.TurboDefinition,
+                or FleetReceiver.Knockout or FleetReceiver.Cavalier=>KC75.TurboDefinition,
             _=>KC75.Definition
         };
         static Flight Choose(Aircraft a){
