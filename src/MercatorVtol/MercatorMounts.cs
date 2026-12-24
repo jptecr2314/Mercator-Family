@@ -8,6 +8,53 @@ namespace JP.MercatorVtol
     // change both the count and the order of the donor's hardpoint sets.
     internal static class MercatorMounts
     {
+        // The stock C-75 can acquire extra troop stations before we clone it.
+        // Its infantry UI is bound to CargoJet1, not to our transport definitions.
+        static bool InfantryStore(WeaponMount mount)
+        {
+            var id=mount ? mount.jsonKey : null;
+            return id!=null && id.StartsWith("LEO_INF_",StringComparison.Ordinal) &&
+                (id.EndsWith("_CARGO",StringComparison.Ordinal) || id.EndsWith("_CARGO_CHUTES",StringComparison.Ordinal));
+        }
+
+        static bool PassengerSlot(HardpointSet set)
+        {
+            const string prefix="Infantry Cargo ";
+            var name=set?.name;
+            if(name==null || !name.StartsWith(prefix,StringComparison.Ordinal) || name.Length==prefix.Length)return false;
+            for(int i=prefix.Length;i<name.Length;i++)if(name[i]<'0'||name[i]>'9')return false;
+            // Preserve unrelated stations with a similar label and any mixed-use bay.
+            if(set.weaponOptions!=null && set.weaponOptions.Any(m=>m && !InfantryStore(m)))return false;
+            return (set.weaponOptions!=null && set.weaponOptions.Any(InfantryStore)) ||
+                (set.hardpoints!=null && set.hardpoints.Any(h=>h.transform && h.transform.name==name));
+        }
+
+        // Registration only. Never modify the donor's station array or mount assets.
+        internal static void PrepareTransport(WeaponManager manager)
+        {
+            var original=manager.hardpointSets;
+            var remove=Array.ConvertAll(original,PassengerSlot);
+            var kept=new List<HardpointSet>(original.Length);
+            var index=new int[original.Length];
+            for(int i=0;i<original.Length;i++)
+            {
+                index[i]=remove[i] ? -1 : kept.Count;
+                if(remove[i])continue;
+                var set=original[i];
+                if(set?.weaponOptions!=null && set.weaponOptions.Any(InfantryStore))
+                    set.weaponOptions=set.weaponOptions.Where(m=>!InfantryStore(m)).ToList();
+                kept.Add(set);
+            }
+            if(kept.Count==original.Length)return;
+            foreach(var set in kept)
+            {
+                if(set?.precludingHardpointSets==null)continue;
+                set.precludingHardpointSets=set.precludingHardpointSets
+                    .Where(i=>i<index.Length && index[i]>=0).Select(i=>(byte)index[i]).ToList();
+            }
+            manager.hardpointSets=kept.ToArray();
+        }
+
         internal static HardpointSet Find(HardpointSet[] sets,string socket,string store)
         {
             var found=sets.FirstOrDefault(s=>s?.hardpoints!=null && s.weaponOptions!=null &&

@@ -24,6 +24,8 @@ namespace JP.MercatorVtol
         }
         public Renderer indicator;
         const float StowedLength=11.65f, WorkingLength=16.5f;
+        internal const float Overflight=2.6f;
+        internal Vector3 BoomStation=>transform.TransformPoint(Rest(1));
         static Vector3 Rest(float t){
             float angle=Mathf.Lerp(-9,32,Mathf.SmoothStep(0,1,t))*Mathf.Deg2Rad;
             float length=Mathf.Lerp(StowedLength,WorkingLength,Mathf.SmoothStep(0,1,(t-.27f)/.73f));
@@ -103,7 +105,7 @@ namespace JP.MercatorVtol
                     int rows=a==0?16:1;
                     float SpanAt(int k)=>Mathf.Lerp(a,b,(float)k/rows);
                     foreach(float sign in new[]{-1f,1f}){
-                        panel.Surface(sign<0&&material==Plate?Blade:material,last-first,rows,(u,k)=>Point(SpanAt(k),Chord(u),sign),
+                        panel.Surface(material,last-first,rows,(u,k)=>Point(SpanAt(k),Chord(u),sign),
                             (u,k)=>new Vector2(.1f+.8f*Chord(u),.1f+.8f*SpanAt(k)),false,sign*s<0);
                     }
                 }
@@ -129,7 +131,7 @@ namespace JP.MercatorVtol
                     for(int j=0;j<count;j++){
                         var a=Vector2.Lerp(start,end,j/(float)count);
                         var b=Vector2.Lerp(start,end,(j+1f)/count);
-                        panel.Quad(Skin,Ink(a-edge),Ink(b-edge),Ink(b+edge),Ink(a+edge));
+                        panel.Quad(Blade,Ink(a-edge),Ink(b-edge),Ink(b+edge),Ink(a+edge));
                     }
                 }
                 Stroke(0,-.07f,0,1.07f);Stroke(.017f,.6f,.6f,-.02f);Stroke(.245f,.36f,.63f,1.03f);
@@ -294,6 +296,7 @@ namespace JP.MercatorVtol
             spar.localRotation=Quaternion.LookRotation(pivot,Vector3.up);
             float stroke=pivot.magnitude;
             ram.localPosition=Vector3.forward*stroke;
+            ResizeTube();
             coupling.localRotation=Quaternion.FromToRotation(Vector3.forward,Quaternion.Inverse(spar.localRotation)*axis);
             float scale=Mathf.Max(1,(stroke-10.72f-.53f)/9.21f);
             slide.localScale=new Vector3(1,1,scale);
@@ -301,7 +304,9 @@ namespace JP.MercatorVtol
             return seated;
         }
         void LateUpdate(){
-            if(!Boom||!target||!probe||!Live)return;
+            if(!Boom)return;
+            UpdatePaint();
+            if(!target||!probe||!Live)return;
             if(!PresentBoom()&&Flowing&&FamilyNet.Client&&target.LocalSim&&Extended){
                 // A local breakaway may precede the next service packet. The
                 // host still owns fuel accounting and decides the disconnect.
@@ -333,6 +338,20 @@ namespace JP.MercatorVtol
                     Mathf.Abs(relative.x)<=.23f*length&&speed<(connected?5:3);
                 if(track)aim=relative;
                 if(length>34||relative.z>-6||Mathf.Abs(relative.x)>13||(connected&&!track)){Drop();track=false;aim=idle;}
+                else if(!connected){
+                    // The idle nozzle otherwise sweeps the canopy before a dorsal
+                    // port arrives. Work in the receiver's frame even for a
+                    // manual join. Keep steering with the normal fin solver.
+                    var up=transform.InverseTransformDirection(target.transform.up);
+                    var miss=Vector3.ProjectOnPlane(head.localPosition-relative,up).magnitude;
+                    float clearance=track?Overflight*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.14f,1.2f,miss)):Overflight;
+                    float raise=clearance-Vector3.Dot(aim-relative,up);
+                    if(raise>.001f){
+                        aim+=up*Mathf.Min(raise,Mathf.Max(0,-aim.y-4.1f));
+                        // A raised staging point must never satisfy the latch.
+                        track=false;
+                    }
+                }
             }
             // The hydraulic drive handles deployment and the telescope. Once out,
             // the operator can steer only through the two aerodynamic surfaces.
@@ -369,7 +388,7 @@ namespace JP.MercatorVtol
             if(!PresentBoom()){Drop();return;}
             tick+=dt;
             if(tick<.1f)return;
-            float sent=system.Pump(target,24f*tick);
+            float sent=system.Pump(target,(Integrity<=50?12f:24f)*tick);
             tick=0;
             if(sent<=0){Drop();return;}
             if(!Flowing)band.sharedMaterial=BuddyVisual.Lamp(true);

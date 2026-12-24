@@ -32,7 +32,10 @@ namespace JP.MercatorVtol
         internal static void Install(Harmony h){
             HarmonyMethod Hook(string method)=>new HarmonyMethod(typeof(KCWheel),method);
             h.Patch(AccessTools.Method(typeof(RadialMenuMain),"OnEnable"),postfix:Hook(nameof(Attach)));
-            h.Patch(Layout,prefix:Hook(nameof(Build)),finalizer:Hook(nameof(Restore)));
+            // Append to an existing Buddy submenu after its builder, then unwind in reverse.
+            var build=Hook(nameof(Build));build.priority=Priority.Last;
+            var restore=Hook(nameof(Restore));restore.priority=Priority.First;
+            h.Patch(Layout,prefix:build,finalizer:restore);
             h.Patch(AccessTools.Method(typeof(RadialMenuMain),"OpenMenu"),prefix:Hook(nameof(Open)));
             h.Patch(AccessTools.Method(typeof(RadialMenuMain),"CheckAction"),postfix:Hook(nameof(Hold)));
             h.Patch(AccessTools.Method(typeof(RadialMenuAction),"TriggerAction"),prefix:Hook(nameof(Select)));
@@ -56,11 +59,22 @@ namespace JP.MercatorVtol
             __state=null;
             var a=Plane(__instance);
             var w=__instance.GetComponent<KCWheel>();
+            var src=Actions(__instance);
             if(!KCService.OwnWheel(a)){
+                if(KCService.LocalPilot(a)&&KCService.Receiver(a)&&!KCBridge.Occupied(a)){
+                    int back=Array.FindIndex(src,x=>x&&x.name=="FS20 Buddy Back");
+                    if(back>=0){
+                        if(!w){w=__instance.gameObject.AddComponent<KCWheel>();w.menu=__instance;}
+                        w.owner=a;w.sub=w.center=false;w.primeUntil=0;
+                        var page2=src.ToList();
+                        page2.Insert(back,w.Item(KCService.AutoOption(a),src[back]));
+                        __state=src;Actions(__instance)=page2.ToArray();
+                        return;
+                    }
+                }
                 if(w){w.sub=false;w.owner=null;w.primeUntil=0;}
                 return;
             }
-            var src=Actions(__instance);
             // Gear is always allowed and has a standard single-icon background.
             var model=src.FirstOrDefault(x=>x&&x.GetActionType()==RadialMenuAction.ActionType.Gear);
             if(!model)return;
@@ -101,8 +115,9 @@ namespace JP.MercatorVtol
         }
         static bool Select(RadialMenuAction __instance,Aircraft __0){
             if(!owners.TryGetValue(__instance,out var w))return true;
-            if(!w||w.owner!=__0||!KCService.OwnWheel(__0)||w.center)return false;
+            if(!w||w.owner!=__0||!KCService.LocalPilot(__0)||w.center)return false;
             var cmd=w.items.First(p=>p.Value==__instance).Key;
+            if(!KCService.OwnWheel(__0)&&cmd<=Command.Back)return false;
             if(cmd==Command.Refuel){
                 // A quick release closes the game wheel. Prime one reopening.
                 w.primeUntil=Time.unscaledTime+5;
@@ -111,7 +126,7 @@ namespace JP.MercatorVtol
             return false;
         }
         static readonly string[] Names={"REFUEL\nHOLD 0.4 s","Request Refueling","Cancel Request","Extend Probe","Retract Probe","Disconnect",
-            "Available for Refueling","End Service","Deploy Boom & Hoses","Stow Boom & Hoses","Clear for Contact","Breakaway","Back"};
+            "Available for Refueling","End Service","Deploy Station","Stow Stations","Clear for Contact","Breakaway","Back","Auto Contact","Take Control"};
         RadialMenuAction Item(Command c,RadialMenuAction model){
             bool dorsal=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(owner);
             string label=dorsal&&c==Command.Extend?"Open Fuel Door":dorsal&&c==Command.Retract?"Close Fuel Door":Names[(int)c];
@@ -141,6 +156,12 @@ namespace JP.MercatorVtol
                 }
             }
             switch(c){
+                case Command.AutoContact:
+                    Line(48,78,48,19);Line(14,40,48,57);Line(48,57,82,40);
+                    Line(34,19,62,19);Line(64,74,72,82);Line(72,82,80,74);break;
+                case Command.TakeControl:
+                    Line(16,62,16,43);Line(16,43,48,31);Line(48,31,80,43);Line(80,43,80,62);
+                    Line(48,31,48,16);Line(34,16,62,16);break;
                 case Command.Back:Line(18,48,78,48);Line(18,48,45,75);Line(18,48,45,21);break;
                 case Command.Clear:Line(14,46,39,21);Line(39,21,80,72);break;
                 case Command.Breakaway:case Command.Disconnect:

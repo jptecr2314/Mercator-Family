@@ -2,6 +2,63 @@
 
 These checks use separate test profiles on Nuclear Option Cold Front, BepInEx 5.4.23.6 and Blueprinter 2.2.1 or 2.2.2. Keep personal saves and other plugins out of the test profile. Use the exact ZIP you plan to install.
 
+## 0.1.4.5 Beta on Nuclear Option 0.35.4
+
+Offline Mission Editor Play on Heartland, Steam build 27635720, BepInEx 5.4.23.6 and Blueprinter 2.2.2. These checks used the same ZIP as the 0.35.3 runs below.
+
+- All five variants opened in the hangar. Three cycles of loading and removing four Q-4Ds restored the original mass. The AESA radar blocked the dorsal rack. The C-75, V and S returned one loaded vehicle to stock on crew exit at a base and none away from base. The test kept the mission running after crew exit.
+- The C-75, V and S matched the native laser calculation in 36 controlled hits with precharged capacitors. The AC-75 flare count dropped from 180 to 178. Four loadouts covered all ten gun options. The twelve station totals matched the physical ammunition after simulated expenditure and an offline rearm event.
+- The KC-75T sent 100.8 kg to a stock KR-67 at normal simulation speed using the left inner hose. Take Control and Disconnect worked in sequence. At 2× speed the assist disengaged once when roll exceeded its manual override threshold. The origin of that input is unknown.
+- A KC-75 transferred 115.2 kg and 114 kg to a stock C-75 in two boom runs. Partial damage halved nominal flow. An impact broke the boom and stopped transfer while all four hoses remained available. In one run availability was false 0.3 seconds after invoking repair despite full integrity. A second run showed availability from repair through 3.3 seconds. We did not test a new hookup after repair or a full ground service cycle.
+- Multiplayer ammunition synchronization, touch input and SDL2 controllers were outside this test.
+
+## 0.1.4.5 on Nuclear Option 0.35.3
+
+Offline Mission Editor Play on Heartland, Nuclear Option 0.35.3 build 27560655, BepInEx 5.4.23.6, Blueprinter 2.2.2. Both runs used ZIP F550F611D53CAA3CA12E498010098DEF672EA236F9FC36028A9237C8D5C7E9DA.
+
+* KC-75 and Aryx F-22E 1.0.6, Auto Contact from 120 m aft via the registered radial action. Only station 5 moved. Six paint slots matched the active BDF grey fuselage material. Eleven collision shapes followed the ramp body. The aircraft received 114 kg total. Applying 55 damage through the piston hitbox left 45 integrity and reduced delivery to 36 kg over 3.07 s.
+* A dynamic 30 kg test sphere struck the spar at about 21 m/s. Unity registered contact, detached one piece and stopped transfer. No additional fuel was delivered in the following second. Ramp health remained 100 and all four wing stations were live. Invoking the native ramp repair method restored 100 integrity and the stowed spar. No landing or ground-service sequence was simulated.
+* KC-75T and two stock receivers in controlled formation. The KR-67 opened the left inner reel and the FS-20 opened the right outer reel. Removing each in turn left only the occupied station out and then none. After forcing a boom break the left reel deployed again. The test measures deployment only.
+* No live ammunition, blast, multiplayer, other liveries or Nuclear Option 0.35.4 test in this run. The last 47 cm before the swivel are left compliant to allow normal docking.
+
+## 0.1.4.4 local candidate
+
+Heartland, offline Mission Editor Play, Nuclear Option 0.35.3 build 27560655, Blueprinter 2.2.2. The same KC-75 and Aryx F-22E 1.0.6 approach was replayed on both packages. The receiver started 120 m behind the tanker. A private probe invoked the registered radial actions and sampled the actual swivel nozzle in the receiver frame. Auto Contact flew the join after spawn. Forward and vertical distances below are measured from the receptacle, not the canopy.
+
+| Package | Forward | Height | Fuel flowing at sample |
+| --- | ---: | ---: | --- |
+| 0.1.4.3 | 3.154 m | −0.249 m | No |
+| 0.1.4.4 | 3.221 m | +2.586 m | No |
+
+The first pass showed the nozzle inside the canopy. The second cleared the canopy and seated in the open dorsal port, delivering 196.8 kg by 32 seconds with 166.0 kg net gain. Take Control preserved the reservation and Disconnect released it. The change applies to centre booms on both tankers. The optional receiver models and wing probe profiles are unchanged.
+
+### Fleet coverage
+
+The offline catalogue contained 50 distinct receiver keys across the stock game, Mercator, the seven Aryx aircraft and the optional Vortex, Ifrit, FS-32, Courier and Monarch packages. The controlled passes recorded positive fuel delivery on all 19 boom receivers, including the hidden UFO and OA-27 on KC-75T. On the 31 wing-probe aircraft the probe checked receiver discovery and station selection only. The A-10 and AAC-29 were absent.
+
+These passes impose formation position and speed to repeat the geometry, leaving the game's contact and fuel accounting active. Only the F-22E test above exercised the complete Auto Contact join on this build. The geometry check compares the minimum sampled nozzle height to indexed mesh vertices in a strip extending 0.65 to 11 m ahead of the port and 0.60 m to either side. Empty strips do not establish clearance. Discard earlier unindexed measurements because the door retains unused airframe vertices. This test does not cover arbitrary closure rates, departures from formation, or multiplayer.
+
+## 0.1.4.3 local candidate
+
+Offline Mission Editor Play on Heartland, build 27560655 and Blueprinter 2.2.2. Only Mercator, Blueprinter and a private test probe were loaded. The probe opened the native radial and invoked registered actions programmatically, with no simulated pointer navigation. The player receiver spawned 120 m aft, 18 m left and 11 m below an AI tanker. No repositioning, forced velocity or fuel credit after spawn. The assist uses the game's AutoAim, throttle and bounded formation forces. The existing probe, boom and fuel solvers determine contact and delivery.
+
+| Receiver | Tanker | First sampled flow | Last sampled flow | Delivered | Net fuel gain |
+| --- | --- | --- | --- | --- | --- |
+| C-75 | KC-75 boom | 18.6 s | 43.0 s | 602.4 kg | 533.3 kg |
+| KR-67 | KC-75T left inner hose | 25.5 s | 49.9 s | 303.6 kg | 286.3 kg |
+
+Both flights continued through a turn. Take Control released guidance with the reservation intact. Disconnect cleared the reservation and stopped flow. An earlier development run with the fighter closing too quickly stayed armed until the breakaway. The approach does not take over an arbitrary intercept.
+
+The stock FS-20 started with a normal request. Selecting Auto Contact reused it. A test input of 0.75 roll after the native axis mapper returned control without losing the reservation. Selecting Auto Contact again resumed guidance. Cancel Request then cleared both states. This was an input test, not a complete FS-20 transfer.
+
+These checks do not certify every receiver, multiplayer latency, external Buddy menu versions or a full tank cycle.
+
+## 0.1.4.2 local candidate
+
+On Steam 27560655 with Blueprinter 2.2.2, an offline probe added numbered passenger stations and LEO_INF_ cargo options to CargoJet1 before the variants registered. With 40 extra stations the public 0.1.4.1 showed 47 selectors on the C-75V and C-75S. The candidate showed seven on both variants with zero, 40 or 60 extra stations, including after returning to the C-75V. The original station counts remained 7, 47 and 67. The cargo option, bay exclusions and C-75V dorsal selector remained available.
+
+This test used synthetic stations in the real game UI. It did not exercise the external infantry plugin, missions saved with the extra stations, in-flight troop delivery or multiplayer.
+
 ## 0.1.4.1 Beta
 
 The release ZIP ran on Steam build 27560655 with Blueprinter 2.2.2. Both tankers spawned together. All four hose pods on each aircraft covered every one of 483 axial samples per rear opening, with the baskets stowed. The KC-75 also passed the same check with the hoses deployed and again after retraction. The hose origins stayed at their previous positions. The two supported Steam builds produced identical ZIPs.

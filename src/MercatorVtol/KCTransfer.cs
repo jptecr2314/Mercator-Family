@@ -55,13 +55,13 @@ namespace JP.MercatorVtol
         public KCHose[] arms;
         public float Travel {get;private set;}
         public float Delivered {get;private set;}
-        float search,stay;
+        float search;
         internal bool Available=>Air(plane) && FamilyNet.AvailableFuel(plane)>52501 && Supply();
         internal bool Manual,Offering,Commanded,Paused;
         internal float suspendUntil;
         internal void ResetHoses(){
-            stay=0;Commanded=false;suspendUntil=Time.time+4.25f;
-            foreach(var h in arms)if(h)h.Drop();
+            Commanded=false;suspendUntil=Time.time+4.25f;
+            foreach(var h in arms)if(h){h.ReleaseApproach();h.Drop();}
         }
         static readonly AccessTools.FieldRef<FuelTank,UnitPart> Part=AccessTools.FieldRefAccess<FuelTank,UnitPart>("part");
         static readonly AccessTools.FieldRef<FuelTank,float> Leak=AccessTools.FieldRefAccess<FuelTank,float>("leakRate");
@@ -117,36 +117,41 @@ namespace JP.MercatorVtol
             return sent;
         }
         void FindTraffic(){
+            KCService.Direct(this);
             foreach(var a in UnitRegistry.allAircraft){
                 if(!a || a==plane || !KCService.Receiver(a))continue;
                 var position=a.transform.position+FamilyNet.Lag(plane,a);
                 var offset=transform.InverseTransformPoint(position);
                 if(!KCService.CanApproach(this,a) || offset.z> -15 || offset.z< -145 || Mathf.Abs(offset.x)>60 || Mathf.Abs(offset.y)>32 || !Eligible(a))continue;
-                stay=Time.time+2;
-                if(Travel<1 || KCPort.Busy.Contains(a))continue;
+                if(KCPort.Busy.Contains(a))continue;
                 KCHose best=null;
                 var point=position+a.transform.TransformDirection(FleetReceiver.Estimate(a));
                 float min=float.PositiveInfinity;
                 foreach(var arm in arms){
                     if(!arm || !arm.Live || arm.target || arm.retry>Time.time || !KCService.CanUse(this,arm,a))continue;
-                    var gap=arm.head.position-point;
-                    float score=gap.sqrMagnitude;
-                    // Keep the normal capture volume. A probe on a stable
-                    // approach can also start opening farther aft of a basket.
-                    if(score>=18f*18f){
-                        if(arm.Boom)continue;
-                        float aft=Vector3.Dot(gap,arm.head.forward);
-                        float lateral=(gap-arm.head.forward*aft).sqrMagnitude;
-                        if(aft<=0 || aft>60 || lateral>8*8)continue;
-                        score+=lateral*16;
-                    }
-                    if(score<min){best=arm;min=score;}
+                    if(arm.Occupant&&arm.Occupant!=a)continue;
+                    if(arm.Occupant==a){best=arm;break;}
+                    var station=arm.Boom?arm.BoomStation:arm.outlet.position-transform.forward*arm.reach;
+                    float distance=(station-point).sqrMagnitude;
+                    if(distance<min){best=arm;min=distance;}
                 }
-                if(best)best.Offer(a);
+                if(!best)continue;
+                best.Select(a);
+                if(best.Travel<1)continue;
+                var gap=best.head.position-point;
+                // A stable probe can also start opening farther aft of a basket.
+                if(gap.sqrMagnitude>=18f*18f){
+                    if(best.Boom)continue;
+                    float aft=Vector3.Dot(gap,best.head.forward);
+                    float lateral=(gap-best.head.forward*aft).sqrMagnitude;
+                    if(aft<=0 || aft>60 || lateral>8*8)continue;
+                }
+                best.Offer(a);
             }
         }
         void FixedUpdate(){
             if(!plane || !FamilyNet.Flying)return;
+            arms[4].Structure(plane);
             if(!FamilyNet.Authority){
                 if(Time.time-FamilyNet.Track(plane).serviceAt>1.2f && Travel>0){
                     Travel=0;foreach(var arm in arms)if(arm)arm.Stow();
@@ -154,18 +159,19 @@ namespace JP.MercatorVtol
                 return;
             }
             bool available=Available && !Paused && Time.time>=suspendUntil;
-            // Travel is actuator position, not a reason to renew deployment.
-            // A real approach, assignment or manual command keeps it extended.
-            if(available && !Manual && KCService.AutoTrail(this))stay=Mathf.Max(stay,Time.time+.6f);
-            if(available && Time.time>=search){search=Time.time+.25f;FindTraffic();}
-            bool deploy=available && (Manual?Commanded:Time.time<stay);
-            if(!deploy && Travel==0)return;
-            Travel=Mathf.MoveTowards(Travel,deploy?1:0,Time.fixedDeltaTime/(deploy?6:4));
-            foreach(var arm in arms)if(arm)arm.Step(this,Travel);
+            bool serving=available&&(!Manual||Commanded);
+            if(serving&&Time.time>=search){search=Time.time+.25f;FindTraffic();}
+            // Aggregate for the service HUD and the fully-stowed interlock only.
+            Travel=0;
+            foreach(var arm in arms)if(arm){
+                if(!serving)arm.ReleaseApproach();
+                arm.Drive(this,serving);
+                Travel=Mathf.Max(Travel,arm.Travel);
+            }
         }
         void OnDisable(){
             if(arms!=null)foreach(var arm in arms)if(arm){arm.Stow();}
-            stay=Travel=0;Manual=Offering=Commanded=Paused=false;suspendUntil=0;
+            Travel=0;Manual=Offering=Commanded=Paused=false;suspendUntil=0;
         }
     }
 }

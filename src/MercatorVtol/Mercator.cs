@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.4.1")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.4.1")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.4.1")]
+[assembly:System.Reflection.AssemblyVersion("0.1.4.5")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.4.5")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.4.5")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.4.1")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.4.5")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -28,6 +28,8 @@ namespace JP.MercatorVtol
             instance=this;
             var harmony=new Harmony(Id);
             FamilyNet.Install(harmony,Config);
+            harmony.Patch(AccessTools.Method(typeof(UnitPart),"Repair"),
+                postfix:new HarmonyMethod(typeof(KCHose),nameof(KCHose.Repaired)));
             MercatorFamilyMenu.Install(harmony,Config);
             harmony.Patch(AccessTools.Method(typeof(Aircraft),nameof(Aircraft.SetGear),new[]{typeof(bool)}),
                 prefix:new HarmonyMethod(typeof(Mercator),nameof(KeepGearOnLowGoAround)));
@@ -141,8 +143,9 @@ namespace JP.MercatorVtol
             __state=___controlInputs.customAxis1;
         }
 
-        static void RestoreReverse(ControlInputs ___controlInputs,float? __state)
+        static void RestoreReverse(Pilot ___pilot,ControlInputs ___controlInputs,float? __state)
         {
+            KCService.AutoThrottle(___pilot,___controlInputs);
             if(__state.HasValue)___controlInputs.customAxis1=__state.Value;
         }
 
@@ -220,6 +223,7 @@ namespace JP.MercatorVtol
                 var prefab=Instantiate(donor.unitPrefab,holder.transform,false);
                 prefab.name=Key;
                 var plane=prefab.GetComponent<Aircraft>();
+                MercatorMounts.PrepareTransport(plane.weaponManager);
                 prefab.GetComponent<NetworkIdentity>().PrefabHash=Hash;
                 parameters=Instantiate(donor.aircraftParameters);
                 parameters.aircraftName=Label;

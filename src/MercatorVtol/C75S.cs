@@ -41,14 +41,16 @@ namespace JP.MercatorVtol
                 variant.aircraftParameters=parameters;
                 variant.unitPrefab=obj;
                 obj.GetComponent<NetworkIdentity>().PrefabHash=Id;
-                ((Unit)obj.GetComponent<Aircraft>()).definition=variant;
+                var plane=obj.GetComponent<Aircraft>();
+                MercatorMounts.PrepareTransport(plane.weaponManager);
+                ((Unit)plane).definition=variant;
                 var fans=obj.GetComponentsInChildren<Turbofan>(true);
                 if(fans.Length!=4)throw new InvalidOperationException("C-75S engine count");
                 var reference=Encyclopedia.Lookup["Fighter1"].unitPrefab.GetComponentsInChildren<JetNozzle>(true)
                     .Single(n=>n.name=="nozzle" && n.GetComponent<MeshFilter>() && ((Array)Stages.GetValue(n)).Length>0);
                 var fcs=obj.AddComponent<SprintFcs>();
                 obj.AddComponent<FlightPanel>();
-                fcs.plane=obj.GetComponent<Aircraft>();
+                fcs.plane=plane;
                 SprintWing.Install(fcs.plane,fcs,harmony);
                 foreach(var fan in fans)Install(fan,reference,fcs);
                 harmony.Patch(AccessTools.Method(typeof(JetNozzle),nameof(JetNozzle.Thrust)),

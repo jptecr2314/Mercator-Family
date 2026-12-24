@@ -60,7 +60,7 @@ namespace JP.MercatorVtol
             origin.rotation=plane.rotation;
             var unit=origin.gameObject.AddComponent<KCHose>();
             unit.owner=owner;
-            if(index==4){unit.BuildBoom();return unit;}
+            if(index==4){unit.BuildBoom();unit.MapPaint(plane);return unit;}
             // Starboard probes put the nose to port of each hose. On both wings
             // the port reel leads, so the longer hose trails clear to starboard.
             // Compensate for the 3.4 m sweep between the two fairleads.

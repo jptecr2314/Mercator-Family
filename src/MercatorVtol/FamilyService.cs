@@ -44,7 +44,7 @@ namespace JP.MercatorVtol
             if(!peer)return null;
             if(!KCService.Receiver(a)&&a.TryGetComponent<KCTransfer>(out var u)){
                 if(u.arms.Any(h=>h&&h.Flowing))return null;
-                return "KC-75   /   "+peer.definition.code+"\n"+(!u.Commanded?"DEPLOY BOOM & HOSES":u.Travel<1?"DEPLOYING":!KCService.InBand(a,peer)?KCService.SpeedCue(peer):!l.clear?"CLEAR VIA REFUEL":"CLEARED FOR CONTACT");
+                return "KC-75   /   "+peer.definition.code+"\n"+(!u.Commanded?"DEPLOY STATION":u.arms[Receiver.FleetReceiver.Dorsal(peer)?4:0].Travel<1?"DEPLOYING":!KCService.InBand(a,peer)?KCService.SpeedCue(peer):!l.clear?"CLEAR VIA REFUEL":"CLEARED FOR CONTACT");
             }
             if(!peer.TryGetComponent<KCTransfer>(out var donor)||donor.arms.Any(h=>h&&h.target==a))return null;
             var d=peer.transform.position-a.transform.position;
@@ -121,7 +121,7 @@ namespace JP.MercatorVtol
                         if(!arm||!arm.head||!arm.outlet)continue;
                         var v=a.transform.InverseTransformDirection(arm.head.position-arm.outlet.position);
                         Send(a,new FamilyFrame{op=Op.Hose,bits=(uint)i|(arm.InBasket?256u:0)|(arm.Flowing?512u:0),
-                            seq=++l.serial,other=arm.target?arm.target.NetId:0,x=arm.Live?unit.Travel:0,y=arm.PaidLength,z=arm.SessionKg,
+                            seq=++l.serial,other=arm.target?arm.target.NetId:0,x=arm.Live?arm.Travel:0,y=arm.PaidLength,z=arm.SessionKg,
                             w=arm.Delivered,a=v,b=arm.Boom?arm.FinAngles:a.transform.InverseTransformDirection(arm.head.forward)});
                     }
                 }
@@ -134,10 +134,12 @@ namespace JP.MercatorVtol
                 l.probe=requested;l.reserved=(flags&16)!=0;
             }
             // Assignment is private to the pilot. Observers only need equipment pose.
-            var status=new FamilyFrame{op=Op.Status,bits=flags&143u,seq=++l.serial,x=tanker?unit.Travel:0,y=tanker?unit.Delivered:0};
+            // Send health even when all equipment is stowed, including to late joiners.
+            uint health=tanker?(uint)Mathf.CeilToInt(unit.arms[4].Integrity)<<16:0;
+            var status=new FamilyFrame{op=Op.Status,bits=(flags&143u)|health,seq=++l.serial,x=tanker?unit.Travel:0,y=tanker?unit.Delivered:0};
             Send(a,status);
             if(RemotePilot(a)){
-                status.w=KCService.Remaining(a);status.op=Op.Probe;status.bits=flags;status.other=partner?partner.NetId:0;
+                status.w=KCService.Remaining(a);status.op=Op.Probe;status.bits=flags|health;status.other=partner?partner.NetId:0;
                 Send(a,status,false,true);
             }
         }
@@ -168,6 +170,7 @@ namespace JP.MercatorVtol
             l.assignment=Resolve(f.other);l.reserved=(f.bits&16)!=0;l.clear=(f.bits&32)!=0;l.queued=(f.bits&64)!=0;
             if(tanker){
                 if(u.Travel>0 && f.x<=0)foreach(var h in u.arms)if(h)h.Stow();
+                u.arms[4].Condition(Mathf.Min(100,(f.bits>>16)&127u));
                 u.Display(f.x,f.y,f.bits);
             }
             if(!tanker||u.Paused||l.probe){

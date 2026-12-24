@@ -1,3 +1,13 @@
+# Mercator Family 0.1.4.5 Beta
+
+KC-75 and KC-75T now trail only the assigned or selected equipment for each receiver. The saddle, spar and steering fins follow the aircraft livery. The rigid boom has separate collision shapes, reduced flow when damaged, breakaway and repair. The four wing hoses remain independent.
+
+Dorsal receivers join below the boom while the nose and cockpit pass underneath. The boom also holds clear during a manual approach and waits for horizontal alignment before lowering to the door.
+
+**REFUEL → Auto Contact** lets the receiver fly the final approach to a KC-75 or KC-75T and hold position during transfer. Join behind the tanker and wait for clearance. **Take Control** hands the aircraft back without cancelling the request.
+
+The C-75V and C-75S now discard inherited NOInfantry passenger stations and troop options when cloning the C-75. This keeps the loadout bar readable. The stock Mercator keeps its infantry integration. Passenger transport is not enabled on the two variants.
+
 # Mercator Family 0.1.4.1 Beta
 
 Fixed the see-through backs of all four wing hose pods on both the KC-75 and KC-75T. The hose now emerges through a recessed metal guide with a seal and retaining bolts. The bands follow the pod taper. The hose exit, deployment logic, fuel transfer and optional support for seven aircraft by Aryx are unchanged.

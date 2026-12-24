@@ -35,6 +35,7 @@ namespace JP.MercatorVtol
             }
         }
         internal static void Update(){
+            WatchAuto();
             if(!ActiveWorld||!FamilyNet.Authority){
                 foreach(var j in flights)j.End();
                 requests.Clear();departures.Clear();stations.Clear();flights.Clear();hold.Clear();exits.Clear();next=0;return;
@@ -163,6 +164,7 @@ namespace JP.MercatorVtol
                     return;
                 }
                 climbing=false;
+                if(r&&hose&&!hose.Live)Clear(hose.Boom?"BOOM INOP":"HOSE INOP");
                 if(!Available){if(Active||!ReferenceEquals(r,null))End();return;}
                 float now=Time.time;
                 foreach(var a in queue.Keys.Where(a=>!Suitable(a)||now-queue[a].entered>300||KCBridge.Occupied(a)).ToArray()){
@@ -173,7 +175,13 @@ namespace JP.MercatorVtol
                 if(!r&&now>=nextSlot&&queue.Count!=0){
                     var next=queue.Keys.OrderBy(PriorityOf).First();
                     var port=unit.arms[JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(next)?4:0];
-                    if(!port||!port.Live||port.target)return;
+                    if(!port||!port.Live){
+                        queue.Remove(next);
+                        Pause(next,10);
+                        Reply(next,"STATION INOP");
+                        return;
+                    }
+                    if(port.Occupant&&port.Occupant!=next)return;
                     hose=port;r=next;
                     queue.Remove(r);assigned=now;clear=!unit.Manual;
                     if(plan==null&&!lastHuman&&station.SafeJoin(r)&&(r.transform.position-d.transform.position).sqrMagnitude>6000*6000){
@@ -219,7 +227,7 @@ namespace JP.MercatorVtol
                 if(!unit.Manual&&!Steady&&distance>110&&!wet)trailing=false;
                 // Start extension as the receiver enters the director's range.
                 // The physical contact checks still run at the basket or boom.
-                if(distance<DirectorRange&&Deploy(unit)&&clear){
+                if(distance<DirectorRange&&Deploy(unit,hose)&&clear){
                     probe=KCPort.Find(r);
                     if(!KCPort.Intact(probe)){Clear("PROBE UNAVAILABLE");return;}
                     KCPort.Set(probe,true);
@@ -260,10 +268,10 @@ namespace JP.MercatorVtol
                 float behind=Vector3.Dot(dif,f);
                 var err=dif-f*110+right*1.5f-Vector3.up*6;
                 if(behind<23&&range>100)err-=right*90;
-                if(!Deploy(unit)&&!unit.Manual&&!final)err-=f*135;
-                if(!final&&clear&&Deploy(unit)&&unit.Travel==1&&KCPort.Intact(probe)&&KCPort.Extended(probe)&&behind>36&&err.magnitude<64&&
+                if(!Deploy(unit,hose)&&!unit.Manual&&!final)err-=f*135;
+                if(!final&&clear&&Deploy(unit,hose)&&hose.Travel==1&&KCPort.Intact(probe)&&KCPort.Extended(probe)&&behind>36&&err.magnitude<64&&
                     (r.rb.linearVelocity-v).magnitude<12)final=true;
-                if(final&&(!clear||!KCPort.Intact(probe)||!Deploy(unit)||range>170))final=false;
+                if(final&&(!clear||!KCPort.Intact(probe)||!Deploy(unit,hose)||range>170))final=false;
                 Vector3 want;
                 if(final){
                     var axis=hose.head.forward;

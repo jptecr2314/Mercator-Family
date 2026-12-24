@@ -11,9 +11,25 @@ namespace JP.MercatorVtol
         public float reach;
         public Aircraft target;
         public float retry;
+        // Travel belongs to this reel or boom. A reservation can precede the
+        // physical capture and must not open a second hose for the same pilot.
+        public float Travel {get;private set;}
+        internal Aircraft approach;
+        internal float trailUntil;
+        internal Aircraft Occupant=>target?target:Time.time<trailUntil?approach:null;
+        internal void Select(Aircraft receiver){
+            approach=receiver;trailUntil=Time.time+.75f;
+        }
+        internal void ReleaseApproach(){approach=null;trailUntil=0;}
+        internal void Drive(KCTransfer unit,bool enabled){
+            bool deploy=enabled&&Live&&Occupant;
+            if(!deploy&&Travel==0)return;
+            Travel=Mathf.MoveTowards(Travel,deploy?1:0,Time.fixedDeltaTime/(deploy?6:4));
+            Step(unit,Travel);
+        }
         public bool Flowing {get;private set;}
         public float Delivered {get;private set;}
-        public bool Live=>owner && owner.rb && !owner.IsDetached() && owner.hitPoints>0;
+        public bool Live=>(!Boom||Integrity>0)&&owner && owner.rb && !owner.IsDetached() && owner.hitPoints>0;
         public Vector3 ProbeTip=>probe?KCPort.Position(probe):Vector3.zero;
         public bool Extended=>probe && KCPort.Extended(probe);
         internal float SessionKg {get;private set;}
@@ -64,6 +80,7 @@ namespace JP.MercatorVtol
         }
         internal void Display(Aircraft donor,Aircraft partner,FamilyFrame f){
             if(!Live||f.x<=0){Stow();return;}
+            Travel=f.x;
             if(Boom)band=indicator;
             else if(line==null)Prepare();
             if(!head.gameObject.activeSelf)head.gameObject.SetActive(true);
@@ -112,7 +129,7 @@ namespace JP.MercatorVtol
             Flowing=false;
         }
         internal void Stow(){
-            Drop();
+            Travel=0;ReleaseApproach();Drop();
             if(head && head.gameObject.activeSelf)head.gameObject.SetActive(false);
             if(Boom&&spar&&head&&ram){
                 flight=default;
@@ -123,7 +140,7 @@ namespace JP.MercatorVtol
             cable.Reset();takeUp=0;
         }
         void OnDisable()=>Stow();
-        void OnDestroy()=>line?.Release();
+        void OnDestroy(){line?.Release();if(contact)Destroy(contact);}
 
         internal void Step(KCTransfer system,float travel){
             if(!Live || travel<=0){Stow();return;}

@@ -69,7 +69,7 @@ namespace JP.MercatorVtol
             bool valid;
             readonly HashSet<Rigidbody> bodies=new HashSet<Rigidbody>();
             public void Reset(){power=.45f;valid=false;compensation=Vector3.zero;}
-            public void Aim(Aircraft a,Vector3 want,bool close,float bank=55,float matchBank=0,Vector3 feedForward=default){
+            public void Aim(Aircraft a,Vector3 want,bool close,float bank=55,float matchBank=0,Vector3 feedForward=default,bool contactAssist=false){
                 var v=a.rb.linearVelocity;
                 var speed=v.magnitude;
                 var error=want-v;
@@ -92,8 +92,8 @@ namespace JP.MercatorVtol
                 // never move a transform, overwrite velocity or skip the latch test.
                 if(close&&valid&&Vector3.Dot(v.normalized,direction)>.97f){
                     var accel=(v-previous)/dt;
-                    var desired=Vector3.ClampMagnitude(error*3.6f+feedForward,5);
-                    compensation=Vector3.ClampMagnitude(compensation+(desired-accel)*Mathf.Clamp01(dt*16),6);
+                    var desired=Vector3.ClampMagnitude(error*3.6f+feedForward,contactAssist?7:5);
+                    compensation=Vector3.ClampMagnitude(compensation+(desired-accel)*Mathf.Clamp01(dt*16),contactAssist?14:6);
                     bodies.Clear();
                     bodies.Add(a.rb);
                     foreach(var part in a.GetAllParts())if(part&&part.rb&&!part.IsDetached())bodies.Add(part.rb);

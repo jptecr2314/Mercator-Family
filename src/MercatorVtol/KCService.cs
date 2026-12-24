@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace JP.MercatorVtol
 {
-    internal enum Command { Refuel, Request, Cancel, Extend, Retract, Disconnect, Offer, StandDown, Deploy, Reel, Clear, Breakaway, Back }
+    internal enum Command { Refuel, Request, Cancel, Extend, Retract, Disconnect, Offer, StandDown, Deploy, Reel, Clear, Breakaway, Back, AutoContact, TakeControl }
     internal static partial class KCService
     {
         static readonly List<Flight> flights=new List<Flight>();
@@ -34,7 +34,7 @@ namespace JP.MercatorVtol
         }
         static bool Danger(Aircraft a)=>Bot(a)&&Alerts(Seat(a).AICombatState)?.Count>0;
         static bool Air(Aircraft a)=>Live(a)&&KCTransfer.Air(a);
-        // Simulation targets for the assigned receiver. Never change a player's throttle.
+        // Speed references for the tanker. Manual receivers keep their own throttle.
         internal static int ServiceSpeed(Aircraft a)=>a&&a.definition?a.definition.jsonKey switch {
             "AttackHelo1" or "UtilityHelo1" or FleetReceiver.Knockout=>78,
             "COIN" or "QuadVTOL1" or FleetReceiver.Cavalier=>95,
@@ -61,6 +61,8 @@ namespace JP.MercatorVtol
             harmony.Patch(AccessTools.Method(typeof(FactionHQ),"DeployAIAircraft"),prefix:new HarmonyMethod(typeof(KCService),nameof(Dispatch)));
             KCBridge.Install(harmony);
             KCWheel.Install(harmony);
+            harmony.Patch(AccessTools.Method(typeof(Aircraft),"FilterInputs"),prefix:
+                new HarmonyMethod(typeof(KCService),nameof(AutoInput)){priority=Priority.First});
             FuelDisplay.Install(harmony);
             KCScope.Install(harmony);
             TankerMfd.Install(harmony);
@@ -98,9 +100,9 @@ namespace JP.MercatorVtol
             var j=Donor(unit);
             if(h.Boom!=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(a))return false;
             if(!KCPort.Existing(a)){
-                if(JP.MercatorVtol.Receiver.FleetReceiver.Wide(a)&&unit.arms.Any(x=>x&&x.target&&x.target!=a))return false;
+                if(JP.MercatorVtol.Receiver.FleetReceiver.Wide(a)&&unit.arms.Any(x=>x&&x.Occupant&&x.Occupant!=a))return false;
             }
-            if(unit.arms.Any(x=>x&&x.target&&x.target!=a&&JP.MercatorVtol.Receiver.FleetReceiver.Wide(x.target)))return false;
+            if(unit.arms.Any(x=>x&&x.Occupant&&x.Occupant!=a&&JP.MercatorVtol.Receiver.FleetReceiver.Wide(x.Occupant)))return false;
             if(j==null||!j.r)return true;
             return (a==j.r)==(h==j.hose);
         }
@@ -112,8 +114,14 @@ namespace JP.MercatorVtol
             }
             return Donor(unit) is Flight j&&j.r==a?j.clear:!unit.Manual;
         }
-        internal static bool AutoTrail(KCTransfer u)=>Donor(u)?.trailing==true;
-        internal static bool Deploy(KCTransfer u)=>u.Manual?u.Commanded:u.Travel>0||AutoTrail(u);
+        internal static void Direct(KCTransfer u){
+            var j=Donor(u);
+            if(j==null||!j.r||!j.hose||!j.hose.Live||!(u.Manual?u.Commanded:j.trailing)||!CanUse(u,j.hose,j.r))return;
+            foreach(var h in u.arms)if(h&&h!=j.hose&&h.approach==j.r)h.ReleaseApproach();
+            j.hose.Select(j.r);
+        }
+        internal static bool Deploy(KCTransfer u,KCHose h)=>h&&h.Live&&
+            (u.Manual?u.Commanded:h.Travel>0||Donor(u) is Flight j&&j.hose==h&&j.trailing);
         static void Pause(Aircraft a,float duration){
             if(!a)return;
             hold[a]=Time.time+duration;KCBridge.Release(a,hold[a]);
@@ -175,6 +183,7 @@ namespace JP.MercatorVtol
                 bool busy=Reserved(a);
                 var h=Physical(a,out _);
                 yield return busy?(h&&h.Flowing?Command.Disconnect:Command.Cancel):Command.Request;
+                yield return AutoOption(a);
                 if(KC75.IsTanker(a.definition)&&!busy&&!KCPort.Requested(KCPort.Fitted(a)))yield return Command.Offer;
                 if(!h||!h.Flowing)yield return KCPort.Requested(KCPort.Fitted(a))?Command.Retract:Command.Extend;
             }else if(a&&a.TryGetComponent<KCTransfer>(out var unit)){
@@ -190,6 +199,15 @@ namespace JP.MercatorVtol
         }
         internal static void Execute(Aircraft a,Command cmd,Aircraft assigned){
             if(Time.timeScale<=0 || !(LocalPilot(a)||FamilyNet.RemotePilot(a)))return;
+            if(cmd==Command.AutoContact||cmd==Command.TakeControl){
+                if(LocalPilot(a)&&Receiver(a)){
+                    if(cmd==Command.TakeControl)ReleaseAuto(a);
+                    else ArmAuto(a);
+                }
+                return;
+            }
+            if(cmd==Command.Cancel||cmd==Command.Retract||cmd==Command.Disconnect||cmd==Command.Offer)
+                ReleaseAuto(a);
             if(FamilyNet.Client){FamilyNet.Radio(a,cmd,assigned);return;}
             if(Receiver(a)&&cmd!=Command.Offer){
                 if(cmd==Command.Request){if(!Reserved(a))TryRequest(a);else Reply(a,"REQUEST ALREADY ACTIVE");}
@@ -209,10 +227,10 @@ namespace JP.MercatorVtol
                 if(reason!=null){Reply(a,reason);return;}
                 u.Paused=false;u.Manual=u.Offering=true;
                 if(cmd==Command.Deploy||u.arms.Any(h=>h.target))u.Commanded=true;
-                Reply(a,u.Commanded?"DEPLOYING":"ON STATION");return;
+                Reply(a,u.Commanded?(j!=null&&j.r?"DEPLOYING":"AWAITING RECEIVER"):"ON STATION");return;
             }
             if(cmd==Command.Clear){
-                if(j==null||!assigned||j.r!=assigned||!u.Commanded||u.Travel<1||!j.Steady){Reply(a,SpeedCue(assigned));return;}
+                if(j==null||!assigned||j.r!=assigned||!u.Commanded||!j.hose||!j.hose.Live||j.hose.Travel<1||!j.Steady){Reply(a,SpeedCue(assigned));return;}
                 j.clear=true;Reply(a,"CLEARED");return;
             }
             if(cmd==Command.Breakaway&&(j==null||!assigned||j.r!=assigned))return;
@@ -272,6 +290,12 @@ namespace JP.MercatorVtol
         }
         internal static string Readout(Aircraft a){
             if(!LocalPilot(a))return null;
+            if(!AutoOn(a))return ManualReadout(a);
+            if(contact.active)return contact.Status();
+            if(contact.cue!=null)return "AUTO ARMED   /   KC-75\n"+contact.cue;
+            return "AUTO ARMED   /   "+(ManualReadout(a)??"WAIT FOR KC-75");
+        }
+        static string ManualReadout(Aircraft a){
             if(Time.unscaledTime>mapAt && GameManager.playerInput!=null){
                 mapAt=Time.unscaledTime+1;
                 radial=LiftControl.Mapping(GameManager.playerInput,"Radial Menu");
@@ -281,13 +305,14 @@ namespace JP.MercatorVtol
             if(!Receiver(a)){
                 var u=a.GetComponent<KCTransfer>();
                 if(!u)return null;
+                if(!u.Paused&&!u.arms[4].Live&&!u.arms.Any(h=>h&&h.Flowing)&&!(j!=null&&j.r))return "KC-75   /   BOOM INOP\nWING HOSES ONLY";
                 if(u.Paused || (!u.Commanded && u.Travel<=0 && (j==null||!j.r))){
-                    string step=ServiceGate(u,a)??(u.Manual&&!u.Paused?"DEPLOY BOOM & HOSES":"AVAILABLE FOR REFUELING");
+                    string step=ServiceGate(u,a)??(u.Manual&&!u.Paused?"DEPLOY STATION":"AVAILABLE FOR REFUELING");
                     return $"KC-75   /   {step}\n{radial}   HOLD REFUEL   0.4 S";
                 }
                 int active=u.arms.Count(h=>h&&h.Flowing);
-                string status=active>0?$"FLOW {active}/5   {u.Delivered:0} KG":u.Travel>=1?"READY":u.Commanded||!u.Manual?$"DEPLOY {u.Travel*100:0}%":"STOWING";
-                string cue=j!=null&&j.r?j.r.definition.code+"   "+(u.Manual&&!u.Commanded?"DEPLOY BOOM & HOSES":!j.clear?(u.Travel<1?"DEPLOYING":!j.Steady?SpeedCue(j.r):"CLEAR VIA REFUEL"):$"{Vector3.Distance(a.transform.position,j.r.transform.position):0} M"):"HOLD 160 M/S";
+                string status=u.Commanded&&u.Travel==0?"AWAITING RECEIVER":active>0?$"FLOW {active}/5   {u.Delivered:0} KG":u.Travel>=1?"READY":u.Commanded||!u.Manual?$"DEPLOY {u.Travel*100:0}%":"STOWING";
+                string cue=j!=null&&j.r?j.r.definition.code+"   "+(u.Manual&&!u.Commanded?"DEPLOY STATION":!j.clear?(j.hose.Travel<1?"DEPLOYING":!j.Steady?SpeedCue(j.r):"CLEAR VIA REFUEL"):$"{Vector3.Distance(a.transform.position,j.r.transform.position):0} M"):"HOLD 160 M/S";
                 return $"KC-75   /   {status}\n{cue}   FUEL {a.GetFuelLevel()*100:0}%";
             }
             if(requests.TryGetValue(a,out var call))return Progress(call.launched,call.until-Time.time,call.waiting);

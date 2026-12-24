@@ -93,7 +93,7 @@ namespace JP.MercatorVtol
         }
         static void Options<T>(Aircraft __0,ref IEnumerable<T> __result) where T:struct {
             if((!KCService.LocalPilot(__0)&&!FamilyNet.RemotePilot(__0))||!KCService.Reserved(__0))return;
-            __result=KCService.Options(__0).Select(c=>(T)Enum.Parse(typeof(T),c.ToString())).ToArray();
+            __result=KCService.Options(__0).Where(c=>c<=Command.Back).Select(c=>(T)Enum.Parse(typeof(T),c.ToString())).ToArray();
         }
     }
 }

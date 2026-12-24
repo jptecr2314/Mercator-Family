@@ -100,15 +100,15 @@ namespace JP.MercatorVtol
             if((!page||!page.gameObject.activeSelf||page.parent!=parent)&&!Mount(parent))return;
             var d=unit.plane;
             var p=KCPort.Fitted(r);
-            bool ready=unit.Travel==1&&KCService.Deploy(unit)&&KCPort.Intact(p)&&KCPort.Extended(p);
+            bool ready=h.Travel==1&&KCService.Deploy(unit,h)&&KCPort.Intact(p)&&KCPort.Extended(p);
             role.text=tanker?"AAR  TX":"AAR  RX";
             if(!ready){
                 if(!refresh&&state.text=="PRECONTACT")return;
-                state.text=KCService.Deploy(unit)?(unit.Travel<1?"TRAILING":"PRECONTACT"):"RENDEZVOUS";
+                state.text=KCService.Deploy(unit,h)?(h.Travel<1?"TRAILING":"PRECONTACT"):"RENDEZVOUS";
                 state.color=Green;readX.text=readY.text="";
                 range.text=$"{Vector3.Distance(d.transform.position,r.transform.position):0} M";
                 rate.text=(tanker?r:d).definition.code;
-                footer.text=!KCService.Deploy(unit)?(h.Boom?(tanker?"DEPLOY BOOM":"WAIT FOR BOOM"):tanker?"DEPLOY HOSE":"WAIT FOR HOSE"):!KCService.Cleared(unit,r)?(tanker?"CLEAR VIA REFUEL":"HOLD POSITION"):h.Boom?"OPEN FUEL DOOR":KCPort.Requested(p)?"PROBE EXTENDING":"AWAIT PROBE";
+                footer.text=!KCService.Deploy(unit,h)?(h.Boom?(tanker?"DEPLOY BOOM":"WAIT FOR BOOM"):tanker?"DEPLOY HOSE":"WAIT FOR HOSE"):!KCService.Cleared(unit,r)?(tanker?"CLEAR VIA REFUEL":"HOLD POSITION"):h.Boom?"OPEN FUEL DOOR":KCPort.Requested(p)?"PROBE EXTENDING":"AWAIT PROBE";
                 footer.color=Cyan;plot.Pose(Vector2.zero,false,false,false);return;
             }
             // Probe position as seen facing forward, at the drogue plane.
