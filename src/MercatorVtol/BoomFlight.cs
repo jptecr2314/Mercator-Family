@@ -47,6 +47,12 @@ namespace JP.MercatorVtol
             }
         }
 
+        internal void Reseat(Vector3 aim){
+            // Discard the spurious angular rate, retaining actual fin deflections.
+            omega=aimRate=Vector3.zero;
+            previousAim=aim.normalized;
+        }
+
         internal Vector3 Step(Vector3 point,Vector3 aim,Vector3 air,Vector3 spin,float density,
                               float travel,bool tracking,float dt){
             // Invalid physics samples must never poison the next frame.

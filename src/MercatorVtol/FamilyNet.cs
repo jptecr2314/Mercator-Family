@@ -88,6 +88,7 @@ namespace JP.MercatorVtol
             if(!Gunship.Definition || !KC75.Definition || !KC75.TurboDefinition || !C75S.Definition || !Encyclopedia.Lookup.ContainsKey(Mercator.Key))return null;
             var b=new StringBuilder("Mercator/1/");
             b.Append(typeof(Mercator).Assembly.ManifestModule.ModuleVersionId);
+            b.Append("|stock=").Append(MercatorStock.Shared);
             foreach(var p in BepInEx.Bootstrap.Chainloader.PluginInfos.OrderBy(x=>x.Key,StringComparer.Ordinal)){
                 if(!p.Value.Instance)continue;
                 string name=p.Value.Instance.GetType().Assembly.GetName().Name;

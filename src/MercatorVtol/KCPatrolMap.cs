@@ -123,7 +123,7 @@ namespace JP.MercatorVtol {
             bool down=Nudge(133,y,-1,value>min);
             bool up=Nudge(246,y,1,value<max);
             if(down||up){value=Mathf.Clamp(value+(up?step:-step),min,max);dirty=true;confirm=false;feedbackUntil=0;}
-            TextAt(new Rect(166,y,85,33),$"{value:0} {unit}",16,white,Mid,true);
+            TextAt(new Rect(166,y,85,33),unit=="m/s"?RefuelSpeed.Air(value):$"{value:0} {unit}",16,white,Mid,true);
         }
         static string PhaseName(Phase p)=>p switch {
             Phase.Waiting=>"Queued",Phase.None=>"Off station",Phase.Hangar=>"In hangar",Phase.Departure=>"Departing",
@@ -282,7 +282,7 @@ namespace JP.MercatorVtol {
                     TextAt(new Rect(15,88,120,24),PhaseName(phase),16,stateColor);
                     if(report.other!=0){
                         TextAt(new Rect(125,88,159,24),$"Fuel  {report.a.y:0.0} t",15,ink,Right,true);
-                        TextAt(new Rect(15,112,271,22),$"ALT {report.b.y*100:0} m   SPD {report.a.z:0} m/s",15,dim,TextAnchor.MiddleLeft,true);
+                        TextAt(new Rect(15,112,271,22),$"ALT {report.b.y*100:0} m   SPD {RefuelSpeed.Air(report.a.z)}",15,dim,TextAnchor.MiddleLeft,true);
                     }else{
                         TextAt(new Rect(15,112,270,22),waiting?"Waiting for a free AI slot":exists?"Awaiting departure":"Select a point on the map",15,dim);
                     }

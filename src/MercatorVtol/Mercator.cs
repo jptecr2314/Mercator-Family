@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.4.5")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.4.5")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.4.5")]
+[assembly:System.Reflection.AssemblyVersion("0.1.5.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.5.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.4.5")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.5")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -28,6 +28,7 @@ namespace JP.MercatorVtol
             instance=this;
             var harmony=new Harmony(Id);
             FamilyNet.Install(harmony,Config);
+            MercatorStock.Install(Config,Logger);
             harmony.Patch(AccessTools.Method(typeof(UnitPart),"Repair"),
                 postfix:new HarmonyMethod(typeof(KCHose),nameof(KCHose.Repaired)));
             MercatorFamilyMenu.Install(harmony,Config);

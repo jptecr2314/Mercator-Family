@@ -52,7 +52,7 @@ namespace JP.MercatorVtol
         sealed class Call {
             internal FactionHQ hq;
             internal float until,checkAt;
-            internal bool launched,waiting;
+            internal bool launched,waiting,takeoffSeen;
         }
         static readonly Dictionary<Aircraft,Call> requests=new Dictionary<Aircraft,Call>();
         static readonly Dictionary<FactionHQ,float> departures=new Dictionary<FactionHQ,float>();
@@ -75,8 +75,7 @@ namespace JP.MercatorVtol
             var first=PreferredTanker(a);
             var alternate=first==KC75.Definition?KC75.TurboDefinition:KC75.Definition;
             foreach(var def in new[]{first,alternate}){
-                if(!def||def==rejected||!hq.AircraftSupply.TryGetValue(def,out var supply)||
-                    supply.Count<=hq.reserveAirframes+friends*hq.extraReservesPerPlayer)continue;
+                if(!def||def==rejected||hq.GetUnitSupply(def)<=hq.reserveAirframes+friends*hq.extraReservesPerPlayer)continue;
                 bases=hq.GetAirbases().Where(x=>x&&x.CurrentHQ==hq&&Nearby(a,x)&&x.CanSpawnAircraft(def))
                     .OrderBy(x=>(x.transform.position-a.transform.position).sqrMagnitude).ToArray();
                 if(bases.Length==0)continue;
@@ -116,8 +115,21 @@ namespace JP.MercatorVtol
                 if(reason==null&&Choose(a) is Flight j){
                     requests.Remove(a);hold.Remove(a);j.Enqueue(a);Reply(a,"REQUEST ACCEPTED");continue;
                 }
-                if(reason==null&&c.launched&&Time.time>=c.checkAt&&!flights.Any(j=>Departing(j,c.hq))){
-                    reason=flights.Any(j=>j.Available&&j.d.NetworkHQ==c.hq)?"TANKER OUT OF RANGE":"TANKER UNAVAILABLE";
+                if(reason==null&&c.launched&&Time.time>=c.checkAt){
+                    bool outbound=false;
+                    foreach(var flight in flights){
+                        if(!Departing(flight,c.hq))continue;
+                        outbound=true;
+                        // A long taxi can leave only seconds to clear the 350 m
+                        // service gate. Grant climb time once, never on a taxi hold.
+                        if(!c.takeoffSeen&&Nearby(a,flight.d)&&
+                           (Seat(flight.d)?.currentState is AIPilotTakeoffState||Air(flight.d))){
+                            c.takeoffSeen=true;
+                            c.until=Mathf.Max(c.until,Time.time+90f);
+                        }
+                        if(c.takeoffSeen)break;
+                    }
+                    if(!outbound)reason=flights.Any(j=>j.Available&&j.d.NetworkHQ==c.hq)?"TANKER OUT OF RANGE":"TANKER UNAVAILABLE";
                 }
                 if(reason==null&&Time.time<c.until)continue;
                 requests.Remove(a);

@@ -85,22 +85,33 @@ namespace JP.MercatorVtol
             var source=Supply();
             if(source)source.UseFuel(Mathf.Max(0,Mathf.Min(amount,source.fuelMass,plane.GetFuelQuantity()-52500)));
         }
+        // Re-evaluate the installed tanks rather than caching a prefab capacity.
+        // Pylons can drop external tanks or lose a wing during a sortie.
+        internal static float FreeSpace(Aircraft to){
+            float room=0;
+            foreach(var t in to.GetFuelTanks())
+                if(Valid(t)&&t.fuelMass>=0&&t.FuelCapacity>t.fuelMass)
+                    room+=t.FuelCapacity-t.fuelMass;
+            return room;
+        }
         internal static float Credit(Aircraft to,float demand){
             // Distribute by free capacity. A sequential fill could leave one
             // Vortex wing full while its opposite number was still near empty.
             if(!(demand>0))return 0;
             var tanks=to.GetFuelTanks();
-            float room=0,sent=0;
-            foreach(var t in tanks)if(Valid(t))room+=Mathf.Max(0,t.FuelCapacity-t.fuelMass);
+            float room=FreeSpace(to),sent=0;
+            bool topOff=demand>=room;
+            demand=Mathf.Min(demand,room);
+            if(!(demand>0))return 0;
             foreach(var t in tanks){
-                if(!Valid(t) || t.FuelCapacity<=0)continue;
+                if(!Valid(t) || !(t.fuelMass>=0 && t.FuelCapacity>t.fuelMass))continue;
                 float old=t.fuelMass;
                 float space=t.FuelCapacity-old;
-                if(space<=0||room<=0)continue;
-                float amount=Mathf.Min(space,(demand-sent)*Mathf.Min(1,space/room));
+                if(space<=0||(!topOff&&room<=0))continue;
+                float amount=topOff?space:Mathf.Min(space,(demand-sent)*Mathf.Min(1,space/room));
                 room-=space;
-                if(amount>0 && t.Refuel(Mathf.Clamp01((old+amount)/t.FuelCapacity)))sent+=t.fuelMass-old;
-                if(sent>=demand)break;
+                if(amount>0 && t.Refuel(topOff?1f:Mathf.Clamp01((old+amount)/t.FuelCapacity)))sent+=t.fuelMass-old;
+                if(!topOff&&sent>=demand)break;
             }
             if(sent>0&&to.LocalSim&&GameManager.IsLocalAircraft(to))FuelDisplay.Changed(to);
             return sent;

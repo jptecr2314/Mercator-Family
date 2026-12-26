@@ -18,6 +18,14 @@ namespace JP.MercatorVtol
         static readonly Type Ops=Receiver?.Assembly.GetType("Vortex.Buddy.BuddyOps");
         static readonly Type ActionType=Receiver?.Assembly.GetType("Vortex.Buddy.Command");
         static MethodInfo assigned,pod;
+        static Func<Aircraft,string> buddyReadout;
+        internal static string HudText(Aircraft a){
+            if(!Integrated||!KCPort.Existing(a)||KCService.Reserved(a)||KCService.AutoOption(a)==Command.TakeControl)return KCService.Readout(a);
+            return buddyReadout(a);
+        }
+        // Older Vortex versions paint a separate screen overlay. Leave all
+        // input, readout and wheel actions intact and replace only that painter.
+        static bool PaintBuddy()=>!RefuelHud.Active;
         static FieldInfo offering;
         static PropertyInfo commanded;
         static System.Collections.IDictionary waiting,stack,hold;
@@ -49,6 +57,11 @@ namespace JP.MercatorVtol
             harmony.Patch(Get("Candidate"),prefix:Hook(nameof(Candidate)));
             var options=AccessTools.Method(typeof(KCBridge),nameof(Options)).MakeGenericMethod(ActionType);
             harmony.Patch(Get("Options"),postfix:new HarmonyMethod(options));
+            buddyReadout=(Func<Aircraft,string>)Delegate.CreateDelegate(typeof(Func<Aircraft,string>),Get("Readout"));
+            var wheel=Receiver.Assembly.GetType("Vortex.Buddy.BuddyWheel");
+            var paint=wheel==null?null:AccessTools.DeclaredMethod(wheel,"LateUpdate");
+            if(paint!=null&&AccessTools.Field(wheel,"display")!=null)
+                harmony.Patch(paint,prefix:Hook(nameof(PaintBuddy)));
             Integrated=true;
             Debug.Log("[Mercator] Vortex REFUEL integration active.");
         }

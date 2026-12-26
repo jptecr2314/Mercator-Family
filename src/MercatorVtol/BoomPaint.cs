@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using UnityEngine;
-using Japensou.NuclearOption.Assets;
+using JpT.NuclearOption.Mercator.Assets;
 
 namespace JP.MercatorVtol
 {

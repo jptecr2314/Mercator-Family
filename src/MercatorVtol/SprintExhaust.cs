@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-using Japensou.NuclearOption.Assets;
+using JpT.NuclearOption.Mercator.Assets;
 using static JP.MercatorVtol.AcMesh;
 
 namespace JP.MercatorVtol

@@ -15,6 +15,7 @@ namespace JP.MercatorVtol
         public const string Key="JP_C75S";
         const int Id=0x6A75C502;
         internal static AircraftDefinition Definition;
+        internal const float MaxDry=.88f, ReheatStart=.90f;
         static readonly FieldInfo Stages=AccessTools.Field(typeof(JetNozzle),"afterburners");
         static readonly FieldInfo Outlets=AccessTools.Field(typeof(Turbofan),"nozzles");
         static readonly FieldInfo Amount=AccessTools.Field(Stages.FieldType.GetElementType(),"afterburnerAmount");
@@ -37,7 +38,7 @@ namespace JP.MercatorVtol
                 parameters.aircraftName=variant.unitName="C-75S Mercator";
                 variant.value=328;
                 variant.description="The C-75S retains the Mercator's cargo bays for rapid deliveries between airfields. Its flight control system steers four thrust-vectoring nozzles independently to assist pitch, roll and yaw. "+
-                    "Full throttle engages all four afterburners. Use short bursts to conserve fuel.";
+                    "Use MIL for full dry power. Above 90% lever travel, reheat increases progressively to full throttle.";
                 variant.aircraftParameters=parameters;
                 variant.unitPrefab=obj;
                 obj.GetComponent<NetworkIdentity>().PrefabHash=Id;
@@ -49,7 +50,7 @@ namespace JP.MercatorVtol
                 var reference=Encyclopedia.Lookup["Fighter1"].unitPrefab.GetComponentsInChildren<JetNozzle>(true)
                     .Single(n=>n.name=="nozzle" && n.GetComponent<MeshFilter>() && ((Array)Stages.GetValue(n)).Length>0);
                 var fcs=obj.AddComponent<SprintFcs>();
-                obj.AddComponent<FlightPanel>();
+                SprintThrottle.Install(harmony);
                 fcs.plane=plane;
                 SprintWing.Install(fcs.plane,fcs,harmony);
                 foreach(var fan in fans)Install(fan,reference,fcs);
@@ -113,6 +114,9 @@ namespace JP.MercatorVtol
 
         static void Install(Turbofan fan,JetNozzle reference,SprintFcs fcs)
         {
+            // Revoker lever schedule. Turbofan clamps dry RPM at MaxDry and
+            // passes the unmodified lever to JetNozzle for proportional reheat.
+            Gunship.Set(fan,"throttleRemap",new Vector2(0f,MaxDry));
             var nozzle=((JetNozzle[])Outlets.GetValue(fan)).Single();
             if(((Array)Stages.GetValue(nozzle)).Length!=0)throw new InvalidOperationException("Unexpected stock reheat");
             var engine=nozzle.transform.parent;
@@ -162,7 +166,7 @@ namespace JP.MercatorVtol
             foreach(var key in new[]{"temperature","IRIntensity"})
                 Set(key,Read<float>(key));
             Set("smoothing",7f);
-            Set("throttleStart",.998f);
+            Set("throttleStart",ReheatStart);
             Set("throttleEnd",1f);
             Set("thrust",fan.staticThrust*.50f);
             Set("fuelConsumption",(float)AccessTools.Field(typeof(Turbofan),"fuelConsumptionMax").GetValue(fan)*2f);

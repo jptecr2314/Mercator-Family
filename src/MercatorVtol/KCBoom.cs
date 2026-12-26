@@ -307,6 +307,12 @@ namespace JP.MercatorVtol
             if(!Boom)return;
             UpdatePaint();
             if(!target||!probe||!Live)return;
+            if(Time.timeScale==0 && GameManager.gameState==GameState.SinglePlayer){
+                // The menu keeps rendering interpolated parts while physics is
+                // stopped. Leave the compound colliders at their last pose.
+                if(connected&&Flowing)resumeTime=.15f;
+                return;
+            }
             if(!PresentBoom()&&Flowing&&FamilyNet.Client&&target.LocalSim&&Extended){
                 // A local breakaway may precede the next service packet. The
                 // host still owns fuel accounting and decides the disconnect.
@@ -314,7 +320,7 @@ namespace JP.MercatorVtol
                 indicator.sharedMaterial=BuddyVisual.Lamp(false);
             }
         }
-        float alignmentLoss;
+        float alignmentLoss,resumeTime;
         Vector3 lastSeat;
         bool correctingSkew;
         internal bool HoldingContact=>Flowing||(Boom&&connected);
@@ -358,6 +364,20 @@ namespace JP.MercatorVtol
             var flow=transform.InverseTransformDirection(system.plane.GetWindVelocity()-owner.rb.GetPointVelocity(outlet.position));
             var spin=transform.InverseTransformDirection(owner.rb.angularVelocity);
             var point=flight.Step(head.localPosition,aim,flow,spin,system.plane.airDensity,travel,track,dt);
+            if(resumeTime>0){
+                // A frozen part can return a few decimetres out of phase with
+                // its aircraft for the first physics samples. Rebase only an
+                // existing, valid seat, never a new approach or a breakaway.
+                if(!track||!connected||!Flowing||GameManager.gameState!=GameState.SinglePlayer||
+                   (aim-lastSeat).sqrMagnitude>.7f*.7f)resumeTime=0;
+                else{
+                    resumeTime=Mathf.Max(0,resumeTime-dt);
+                    if((point-aim).sqrMagnitude>.06f*.06f){
+                        flight.Reseat(aim);
+                        point=aim;
+                    }
+                }
+            }
             PoseBoom(point);
             SetFins(flight.port,flight.starboard);
             float error=(head.localPosition-aim).magnitude;
@@ -389,6 +409,7 @@ namespace JP.MercatorVtol
             tick+=dt;
             if(tick<.1f)return;
             float sent=system.Pump(target,(Integrity<=50?12f:24f)*tick);
+            FlowRate=sent/tick;
             tick=0;
             if(sent<=0){Drop();return;}
             if(!Flowing)band.sharedMaterial=BuddyVisual.Lamp(true);

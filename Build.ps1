@@ -80,4 +80,6 @@ try {
         } finally {$stream.Dispose()}
     }
 } finally {$zip.Dispose()}
+# Stop on an incompatible package, including mismatched embedded assets.
+& "$PSScriptRoot/Inspect-Package.ps1" -Zip $zipPath -RebuildDir $out | Out-Null
 Get-FileHash -LiteralPath $dll,$zipPath -Algorithm SHA256

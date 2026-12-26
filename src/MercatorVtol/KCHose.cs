@@ -33,6 +33,16 @@ namespace JP.MercatorVtol
         public Vector3 ProbeTip=>probe?KCPort.Position(probe):Vector3.zero;
         public bool Extended=>probe && KCPort.Extended(probe);
         internal float SessionKg {get;private set;}
+        internal float FlowRate {get;private set;}
+        float valveTime;
+        float MeterHose(float seconds){
+            // Open the valve smoothly after the latch, then reduce pressure
+            // near full. The pump still bills only the actual accepted fuel.
+            float open=Mathf.SmoothStep(.18f,1f,(valveTime+seconds*.5f)/1.1f);
+            valveTime+=seconds;
+            float room=Mathf.Min(KCTransfer.FreeSpace(target),FamilyNet.Room(target));
+            return 12f*seconds*open*Mathf.SmoothStep(.35f,1f,room/24f);
+        }
         internal bool InBasket=>entered;
         internal Vector2 MeasureTip(Aircraft r,Vector3 tip,out float gap,out float closing,out bool fast){
             var axis=head.forward;
@@ -122,9 +132,9 @@ namespace JP.MercatorVtol
                 KCPort.Close(target,probe);
                 retry=Time.time+1.5f;
             }
-            probe=null;target=null;settle=tick=0;
+            probe=null;target=null;settle=tick=valveTime=FlowRate=0;
             entered=behind=connected=false;
-            alignmentLoss=0;correctingSkew=false;remoteAdvance=Vector3.zero;
+            alignmentLoss=resumeTime=0;correctingSkew=false;remoteAdvance=Vector3.zero;
             if(Flowing && band)band.sharedMaterial=BuddyVisual.Lamp(false);
             Flowing=false;
         }
@@ -209,7 +219,8 @@ namespace JP.MercatorVtol
                 if(target.LocalSim)target.rb.AddForceAtPosition(Vector3.ClampMagnitude(residual,320f),ProbeTip);
                 tick+=dt;
                 if(tick>=.1f){
-                    float sent=system.Pump(target,tick*12f);
+                    float sent=system.Pump(target,MeterHose(tick));
+                    FlowRate=sent/tick;
                     tick=0;
                     if(sent<=0)Drop();
                     else{

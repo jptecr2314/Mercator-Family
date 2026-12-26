@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
-using Japensou.NuclearOption.Assets;
+using JpT.NuclearOption.Mercator.Assets;
 using static JP.MercatorVtol.AcMesh;
 using Object=UnityEngine.Object;
 

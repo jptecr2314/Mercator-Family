@@ -49,7 +49,7 @@ namespace JP.MercatorVtol
             if(!peer.TryGetComponent<KCTransfer>(out var donor)||donor.arms.Any(h=>h&&h.target==a))return null;
             var d=peer.transform.position-a.transform.position;
             int bearing=Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg,360))%360;
-            return $"KC-75   BRG {bearing:000}   {d.magnitude/1000:0.0} KM\n{peer.transform.GlobalPosition().y:0} M   {peer.rb.linearVelocity.magnitude:0} M/S   "+(l.clear?KCService.Join(a):"STANDBY");
+            return $"KC-75   BRG {bearing:000}   {d.magnitude/1000:0.0} KM\n{peer.transform.GlobalPosition().y:0} M   {RefuelSpeed.Air(peer.rb.linearVelocity.magnitude)}   "+(l.clear?KCService.Join(a):"STANDBY");
         }
         // The server alone evaluates contact and meters fuel. A gauge is only a
         // ceiling on what can be paid or received, never a transfer request.

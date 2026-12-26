@@ -31,6 +31,7 @@ namespace JP.MercatorVtol
             }
             internal void Stop(Phase why){
                 if(returning)return;
+                if(tanker)Debug.Log($"[Mercator] {model.code} {hq.name} orbit {state} -> {why}, AGL {tanker.radarAlt:F0} m, fuel {tanker.GetFuelQuantity():F0} kg, pilot {Seat(tanker)?.currentState}");
                 returning=true;state=why;
                 if(tanker && tanker.TryGetComponent<KCTransfer>(out var u)){
                     Donor(u)?.End();u.ResetHoses();
@@ -168,7 +169,7 @@ namespace JP.MercatorVtol
             int friends=hq.factionPlayers.Count;
             float limit=SlotLimit(hq);
             if(limit<=0)return "NO FREE AI SLOT";
-            if(!hq.AircraftSupply.TryGetValue(model,out var stock)||stock.Count<=hq.reserveAirframes+friends*hq.extraReservesPerPlayer)return "NO SPARE AIRFRAME";
+            if(hq.GetUnitSupply(model)<=hq.reserveAirframes+friends*hq.extraReservesPerPlayer)return "NO SPARE AIRFRAME";
             if(!hq.GetAirbases().Any(x=>x&&x.CurrentHQ==hq&&x.CanSpawnAircraft(model)))return "NO AVAILABLE AIRBASE";
             var plan=new Plan{hq=hq,model=model,state=Phase.Waiting};
             plan.Set(center,radius,speed,turn);
@@ -180,7 +181,7 @@ namespace JP.MercatorVtol
         static bool LaunchWaiting(FactionHQ hq){
             var p=stations.FirstOrDefault(x=>x.hq==hq&&x.state==Phase.Waiting);
             if(p==null||!p.Step()||Full(hq,SlotLimit(hq)))return false;
-            if(!hq.AircraftSupply.TryGetValue(p.model,out var stock)||stock.Count<=hq.reserveAirframes+hq.factionPlayers.Count*hq.extraReservesPerPlayer){
+            if(hq.GetUnitSupply(p.model)<=hq.reserveAirframes+hq.factionPlayers.Count*hq.extraReservesPerPlayer){
                 stations.Remove(p);return false;
             }
             return LaunchPlan(p)=="LAUNCH ACCEPTED";

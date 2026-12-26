@@ -80,7 +80,7 @@ namespace JP.MercatorVtol.Receiver
         static Mesh Read(Mesh source){
             if(source.isReadable)return Object.Instantiate(source);
 
-            return Japensou.NuclearOption.Assets.NativeMeshCopy.Read(source);
+            return JpT.NuclearOption.Mercator.Assets.NativeMeshCopy.Read(source);
         }
         bool Cut(MeshFilter f,bool primary,Vector3[] edge){
             if(!f || !f.sharedMesh)return false;

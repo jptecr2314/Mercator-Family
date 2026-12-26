@@ -64,6 +64,7 @@ namespace JP.MercatorVtol
             harmony.Patch(AccessTools.Method(typeof(Aircraft),"FilterInputs"),prefix:
                 new HarmonyMethod(typeof(KCService),nameof(AutoInput)){priority=Priority.First});
             FuelDisplay.Install(harmony);
+            RefuelHud.Install(harmony);
             KCScope.Install(harmony);
             TankerMfd.Install(harmony);
             harmony.Patch(AccessTools.Method(typeof(DynamicMap),"MapControls"),prefix:new HarmonyMethod(typeof(KCService),nameof(MapInputAllowed)));
@@ -71,7 +72,7 @@ namespace JP.MercatorVtol
             harmony.Patch(AccessTools.Method(typeof(AIPilotCombatModes),"ChooseCombatMode"),prefix:new HarmonyMethod(typeof(KCService),nameof(NativeMode)));
             harmony.Patch(AccessTools.Method(typeof(AIPilotCombatModes),"FixedUpdateState"),prefix:new HarmonyMethod(typeof(KCService),nameof(Steer)){priority=Priority.First+10});
         }
-        static void Tell(string msg){if(AircraftActionsReport.i)AircraftActionsReport.i.ReportText("KC-75 / "+msg,3);}
+        static void Tell(string msg){if(AircraftActionsReport.i)AircraftActionsReport.i.ReportText("KC-75 / "+RefuelSpeed.Message(msg),3);}
         static Flight Job(Aircraft a)=>a?flights.FirstOrDefault(j=>j.r==a||j.queue.ContainsKey(a)||j.d==a&&!Receiver(a)):null;
         static Flight Donor(KCTransfer u)=>flights.FirstOrDefault(j=>j.unit==u);
         static KCHose Physical(Aircraft a,out KCTransfer unit){
@@ -322,13 +323,13 @@ namespace JP.MercatorVtol
                 if(h.Flowing)return $"CONNECTED   +{h.SessionKg:0} KG   {a.GetFuelLevel()*100:0.0}%\n"+(Mathf.Abs(bank)<2?"MATCH SPEED":$"BANK {(bank<0?"L":"R")} {Mathf.Abs(bank):0}°");
                 if(h.Extended){
                     var off=h.MeasureTip(a,h.ProbeTip,out float gap,out float rate,out bool fast);
-                    return (h.Boom?"DOOR":"TIP")+$"   X {off.x:+0.0;-0.0;0}   Y {off.y:+0.0;-0.0;0}   GAP {gap:0.0} M\n"+(!h.Boom&&gap<-.16?"FALL BACK":fast?"MATCH SPEED":"CLOSURE")+$" {rate:+0.0;-0.0;0} M/S";
+                    return (h.Boom?"DOOR":"TIP")+$"   X {off.x:+0.0;-0.0;0}   Y {off.y:+0.0;-0.0;0}   GAP {gap:0.0} M\n"+(!h.Boom&&gap<-.16?"FALL BACK":fast?"MATCH SPEED":"CLOSURE")+$" {RefuelSpeed.Relative(rate)}";
                 }
             }
             if(j!=null&&j.r==a&&j.d){
                 var delta=j.d.transform.position-a.transform.position;
                 int bearing=Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg,360))%360;
-                return $"KC-75   BRG {bearing:000}   {delta.magnitude/1000:0.0} KM\n{j.d.transform.GlobalPosition().y:0} M   {j.d.rb.linearVelocity.magnitude:0} M/S   "+(j.clear?Join(a):"STANDBY");
+                return $"KC-75   BRG {bearing:000}   {delta.magnitude/1000:0.0} KM\n{j.d.transform.GlobalPosition().y:0} M   {RefuelSpeed.Air(j.d.rb.linearVelocity.magnitude)}   "+(j.clear?Join(a):"STANDBY");
             }
             if(Notice(a) is string msg)return msg;
             return KCPort.Requested(KCPort.Fitted(a))?(JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(a)?"REFUEL   /   DOOR OPEN":"REFUEL   /   PROBE EXTENDED"):JoinHint(a);

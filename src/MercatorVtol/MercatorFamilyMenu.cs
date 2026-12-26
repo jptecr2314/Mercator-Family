@@ -60,7 +60,7 @@ namespace JP.MercatorVtol
                 nativeTooltip = nextTooltip;
             }
 
-            foreach (string key in new[] { "CargoJet1", Mercator.Key, Gunship.Key, C75S.Key, KC75.Key, KC75.TurboKey })
+            foreach (string key in MercatorStock.Keys)
             {
                 var model = buttons.FirstOrDefault(b => b.definition?.jsonKey == key);
                 if (model != null)
@@ -231,7 +231,8 @@ namespace JP.MercatorVtol
             family.SetActive(selectedFamily);
             int owned = models.Sum(m => player.OwnedAirframeTypeCount(m.definition, true));
             // Setup refreshes badges and hover with stock-only values.
-            int supply = models.Sum(m => player.HQ.GetUnitSupply(m.definition));
+            int supply = MercatorStock.Enabled ? player.HQ.GetUnitSupply(family.definition)
+                : (int)System.Math.Min(int.MaxValue, models.Sum(m => (long)player.HQ.GetUnitSupply(m.definition)));
             Badge((Text)OwnedValue.GetValue(family), owned);
             Badge((Text)SupplyValue.GetValue(family), supply);
             family.GetComponent<ShowHoverText>().SetText($"C-75 Mercator\nSelect variant\nOwned: {owned}\nFaction: {supply}");

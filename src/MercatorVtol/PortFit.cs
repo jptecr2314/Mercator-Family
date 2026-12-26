@@ -1,5 +1,5 @@
 using System;
-using Japensou.NuclearOption.Assets;
+using JpT.NuclearOption.Mercator.Assets;
 using UnityEngine;
 
 namespace JP.MercatorVtol

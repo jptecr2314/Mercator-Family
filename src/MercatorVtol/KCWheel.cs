@@ -26,9 +26,7 @@ namespace JP.MercatorVtol
         RadialMenuMain menu;
         Aircraft owner,client;
         bool sub,center;
-        float since=-1,primeUntil,refresh;
-        TextMeshProUGUI cue;
-        UnityEngine.UI.Image display;
+        float since=-1,primeUntil;
         internal static void Install(Harmony h){
             HarmonyMethod Hook(string method)=>new HarmonyMethod(typeof(KCWheel),method);
             h.Patch(AccessTools.Method(typeof(RadialMenuMain),"OnEnable"),postfix:Hook(nameof(Attach)));
@@ -186,40 +184,10 @@ namespace JP.MercatorVtol
             var sprite=Sprite.Create(tex,new Rect(0,0,n,n),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
             resources.Add(sprite);resources.Add(tex);return sprite;
         }
-        void LateUpdate(){
-            if(Time.time<refresh)return;
-            refresh=Time.time+.05f;
-            string message=null;
-            if(GameManager.GetLocalAircraft(out Aircraft a))message=KCService.OwnWheel(a)?KCService.Readout(a):null;
-            if(message==null){if(display&&display.gameObject.activeSelf)display.gameObject.SetActive(false);return;}
-            if(!cue){
-                var canvas=menu.GetComponentInParent<Canvas>();
-                if(!canvas)return;
-                var panel=new GameObject("Mercator Refueling",typeof(RectTransform));
-                panel.layer=canvas.gameObject.layer;panel.transform.SetParent(canvas.transform,false);
-                display=panel.AddComponent<UnityEngine.UI.Image>();display.raycastTarget=false;
-                display.color=new Color(.025f,.08f,.105f,.68f);
-                var rt=display.rectTransform;
-                rt.anchorMin=rt.anchorMax=new Vector2(.265f,.745f);
-                rt.anchoredPosition=Vector2.zero;rt.sizeDelta=new Vector2(407,62);
-                var obj=new GameObject("Mercator Refueling HUD",typeof(RectTransform));
-                obj.transform.SetParent(panel.transform,false);obj.layer=panel.layer;
-                cue=obj.AddComponent<TextMeshProUGUI>();cue.raycastTarget=false;
-                cue.font=Label(menu).font;cue.fontSize=21;cue.alignment=TextAlignmentOptions.Center;
-                cue.rectTransform.sizeDelta=new Vector2(397,60);
-                cue.enableAutoSizing=true;cue.fontSizeMax=21;cue.fontSizeMin=15;
-            }
-            if(!display.gameObject.activeSelf)display.gameObject.SetActive(true);
-            if(cue.text!=message){
-                cue.color=message.Contains("SLOW DOWN")||message.Contains("FALL BACK")?new Color(1,.8f,.36f):new Color(.52f,1,.67f);
-                cue.text=message;
-            }
-        }
-        void OnDisable(){if(display)display.gameObject.SetActive(false);primeUntil=0;since=-1;}
+        void OnDisable(){primeUntil=0;since=-1;}
         void OnDestroy(){
             foreach(var action in items.Values){owners.Remove(action);Object.Destroy(action);}
             foreach(var obj in resources)Object.Destroy(obj);
-            if(display)Object.Destroy(display.gameObject);
         }
     }
 }

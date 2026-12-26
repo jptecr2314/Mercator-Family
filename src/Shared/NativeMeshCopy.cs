@@ -2,7 +2,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Japensou.NuclearOption.Assets
+namespace JpT.NuclearOption.Mercator.Assets
 {
     internal static class NativeMeshCopy
     {
