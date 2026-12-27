@@ -81,6 +81,7 @@ namespace JP.MercatorVtol
             w.client=KCService.Client(a);
             var page=w.sub?KCService.Options(a).Select(c=>w.Item(c,model)).ToArray():
                 src.Concat(new[]{w.Item(Command.Refuel,model)}).ToArray();
+            if(!w.sub && a.definition==Gunship.Definition)page=page.Concat(new[]{w.Item(Command.Orbit,model)}).ToArray();
             __state=src;Actions(__instance)=page;
         }
         static void Restore(RadialMenuMain __instance,RadialMenuAction[] __state){
@@ -116,6 +117,10 @@ namespace JP.MercatorVtol
             if(!w||w.owner!=__0||!KCService.LocalPilot(__0)||w.center)return false;
             var cmd=w.items.First(p=>p.Value==__instance).Key;
             if(!KCService.OwnWheel(__0)&&cmd<=Command.Back)return false;
+            if(cmd==Command.Orbit){
+                if(__0 && __0.definition==Gunship.Definition)__0.GetComponent<FlightPanel>()?.ToggleOrbit();
+                return false;
+            }
             if(cmd==Command.Refuel){
                 // A quick release closes the game wheel. Prime one reopening.
                 w.primeUntil=Time.unscaledTime+5;
@@ -124,7 +129,7 @@ namespace JP.MercatorVtol
             return false;
         }
         static readonly string[] Names={"REFUEL\nHOLD 0.4 s","Request Refueling","Cancel Request","Extend Probe","Retract Probe","Disconnect",
-            "Available for Refueling","End Service","Deploy Station","Stow Stations","Clear for Contact","Breakaway","Back","Auto Contact","Take Control"};
+            "Available for Refueling","End Service","Deploy Station","Stow Stations","Clear for Contact","Breakaway","Back","Auto Contact","Take Control","Target Orbit"};
         RadialMenuAction Item(Command c,RadialMenuAction model){
             bool dorsal=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(owner);
             string label=dorsal&&c==Command.Extend?"Open Fuel Door":dorsal&&c==Command.Retract?"Close Fuel Door":Names[(int)c];
@@ -154,6 +159,12 @@ namespace JP.MercatorVtol
                 }
             }
             switch(c){
+                case Command.Orbit:
+                    for(int i=0;i<24;i++){
+                        float u=i*.25f,v=u+.25f;
+                        Line(48+32*Mathf.Cos(u),48+32*Mathf.Sin(u),48+32*Mathf.Cos(v),48+32*Mathf.Sin(v));
+                    }
+                    Line(36,48,60,48);Line(48,36,48,60);Line(80,48,64,62);break;
                 case Command.AutoContact:
                     Line(48,78,48,19);Line(14,40,48,57);Line(48,57,82,40);
                     Line(34,19,62,19);Line(64,74,72,82);Line(72,82,80,74);break;

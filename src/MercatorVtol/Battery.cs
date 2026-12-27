@@ -39,6 +39,8 @@ namespace JP.MercatorVtol
                 // the current bore as well during slewing or an interrupted stow.
                 if(__0 is Aircraft air && air.definition==Gunship.Definition &&
                    __instance.TryGetComponent<PortStop>(out var stop) && !stop.Clear)return false;
+                if(__0 is Aircraft a && a.definition==Gunship.Definition &&
+                   __instance.TryGetComponent<LowerBattery>(out var battery) && !battery.Clear)return false;
                 var info=__instance.info;
                 if(!info || (info!=guided && info!=tacticalInfo))return true;
                 if(!__1 || __1.disabled)return false;
@@ -57,7 +59,8 @@ namespace JP.MercatorVtol
                 return !g || !g.info || g.info.name!=Nuclear || Manual(__instance);
             }
         }
-        // Older AC-75 missions stored Fwd, Mid, Aft, Power and three external bays.
+        // Seven-slot saves had Fwd, Mid, Aft, Power and three external stations.
+        // Six-slot saves omitted Mid. Both layouts end with JATO, JAL and radar.
         // Reuse the native decoder on a new list so the stored mission stays intact.
         [HarmonyPatch(typeof(SavedLoadout),nameof(SavedLoadout.CreateLoadout),new[]{typeof(WeaponManager)})]
         static class OldGunBay
@@ -65,10 +68,24 @@ namespace JP.MercatorVtol
             static bool Prefix(SavedLoadout __instance,WeaponManager __0,ref Loadout __result)
             {
                 var slots=__instance.Selected;
-                if(slots?.Count!=7 || !__0 || __0.hardpointSets?.Length!=6 ||
-                   __0.hardpointSets[0]?.name!="Gun Bay / Fwd" || __0.hardpointSets[1]?.name!="Gun Bay / Aft" ||
+                var sets=__0?__0.hardpointSets:null;
+                if(slots==null || slots.Count<5 || slots.Count>7 || sets==null || (sets.Length!=5&&sets.Length!=7) ||
+                   sets[0]?.name!="Gun Bay / Fwd" || sets[1]?.name!="Gun Bay / Aft" ||
                    !Gunship.Definition || __0.GetComponentInParent<Aircraft>(true)?.definition!=Gunship.Definition)return true;
-                var updated=new SavedLoadout{Selected=slots.Where((_,index)=>index!=1).ToList()};
+                string Key(int i)=>(slots[i] as SavedWeaponMount)?.Key??"";
+                // The two new slots follow all three external stations. Recognise
+                // old seven-slot missions by their keys, even with empty guns.
+                bool old7=slots.Count==7 && (Key(1).StartsWith("JP_AC75_MID") ||
+                    Key(2).StartsWith("JP_AC75_") || Key(3)=="Capacitor_20MJ_CJ1" ||
+                    (Key(5)!="" && !Key(5).StartsWith("JP_AC75_LOWER")) ||
+                    (Key(6)!="" && !Key(6).StartsWith("JP_AC75_LOWER")) ||
+                    sets[2].weaponOptions.Any(w=>w&&w.jsonKey==Key(4)));
+                if(!old7 && slots.Count==sets.Length)return true;
+                var fixedSlots=slots.ToList();
+                if(old7){fixedSlots.RemoveAt(3);fixedSlots.RemoveAt(1);}
+                if(fixedSlots.Count==6)fixedSlots.RemoveAt(2);
+                while(fixedSlots.Count<sets.Length)fixedSlots.Add(SavedMount.Empty);
+                var updated=new SavedLoadout{Selected=fixedSlots.Take(sets.Length).ToList()};
                 __result=updated.CreateLoadout(__0);
                 return false;
             }
@@ -174,7 +191,27 @@ namespace JP.MercatorVtol
     }
     public sealed class PortStop : MonoBehaviour
     {
-        public Transform wing;
-        public bool Clear=>wing && Vector3.Dot(wing.forward,transform.forward)>=-1e-5f;
+        public Transform arc,wing;
+        public bool aft;
+        internal enum Limit { Inside, Missing, Forward, Behind, High, Low, Wing, Corner }
+        // Use the instantiated mount frame for both the actual bore and the
+        // selected target. Its axes follow the panel, not the moving barrel.
+        internal Limit Check(Vector3 world)
+        {
+            if(!arc || !arc.parent || !wing || world.sqrMagnitude<1e-8f)return Limit.Missing;
+            Vector3 dir=world.normalized;
+            Vector3 local=arc.parent.InverseTransformDirection(dir);
+            float yaw=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+            float up=Mathf.Asin(Mathf.Clamp(local.y,-1f,1f))*Mathf.Rad2Deg;
+            const float epsilon=.001f;
+            if(yaw>Gunship.Traverse+epsilon)return Limit.Forward;
+            if(yaw<-Gunship.Traverse-epsilon)return Limit.Behind;
+            if(up>Gunship.Elevation(aft)+epsilon)return Limit.High;
+            if(up<-Gunship.Depression-epsilon)return Limit.Low;
+            if(Vector3.Dot(wing.forward,dir)<-1e-5f)return Limit.Wing;
+            if(Vector3.Angle(arc.forward,dir)>Gunship.HalfAngle+epsilon)return Limit.Corner;
+            return Limit.Inside;
+        }
+        public bool Clear=>Check(transform.forward)==Limit.Inside;
     }
 }

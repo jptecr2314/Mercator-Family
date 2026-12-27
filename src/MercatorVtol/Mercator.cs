@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.5.1")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.5.1")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.1")]
+[assembly:System.Reflection.AssemblyVersion("0.1.5.2")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.5.2")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.2")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.5.1")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.5.2")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -59,7 +59,7 @@ namespace JP.MercatorVtol
 
         void Start()=>KCService.Install(new Harmony(Id),Config);
         void Update(){FamilyNet.Tick(); KCService.Update();KCService.PatrolInput();}
-        void LateUpdate()=>KCService.PatrolPanel();
+        void LateUpdate(){KCService.PatrolPanel();}
 
         // A late native go-around can request gear retraction after the mains
         // have touched. Leave the wheels locked until the pilot climbs clear.
@@ -169,7 +169,10 @@ namespace JP.MercatorVtol
 
         static void ReadStick(Aircraft __instance)
         {
-            if(Gunship.Definition && ((Unit)__instance).definition==Gunship.Definition)LimitRolloutPitch(__instance);
+            if(Gunship.Definition && ((Unit)__instance).definition==Gunship.Definition){
+                LimitRolloutPitch(__instance);
+                if(__instance.TryGetComponent<FlightPanel>(out var panel))panel.Fly();
+            }
             if(variant && ((Unit)__instance).definition==variant && __instance.TryGetComponent<LiftControl>(out var lift))
                 lift.ReadPilot(__instance.GetInputs());
             if(C75S.Definition && ((Unit)__instance).definition==C75S.Definition && __instance.TryGetComponent<SprintFcs>(out var fcs))

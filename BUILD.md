@@ -1,4 +1,4 @@
-# Building Mercator Family 0.1.5.1 Beta
+# Building Mercator Family 0.1.5.2 Beta
 
 Use Windows with PowerShell 7.2 or later and .NET Framework 4.8. Build into a fresh output folder. The script reads the game and BepInEx files in place and writes only to the output directory.
 
@@ -28,7 +28,7 @@ The expected resources are documented in [Asset provenance](ASSET_PROVENANCE.md)
 * `src/Receiver` contains the adapted hose and receiver code. `tools/BakeFinish.cs` generates the embedded receiver, hose and boom finishes during the build. Inspect-Package verifies the eleven colour, normal and packed mask sets.
 * `tools/BakePropfan.cs` synthesizes the engine audio into `work/Propfan.pcm` during the build.
 * `src/Shared/NativeMeshCopy.cs` reads native meshes in memory during play.
-* `paint` contains the four original AC-75 texture inputs. Their procedural generator is supplied as `tools/finish.py` for reference. Regeneration requires Python, NumPy, Pillow and the locally installed Bahnschrift font. The normal build uses the committed PNGs to avoid variations between font renderers.
+* `paint` includes the AC-75 bay textures and LowerMounts.bin for the two retractable mounts. It also contains the four original AC-75 texture inputs. Their procedural generator is supplied as `tools/finish.py` for reference. Regeneration requires Python, NumPy, Pillow and the locally installed Bahnschrift font. The normal build uses the committed PNGs to avoid variations between font renderers.
 
 When porting to another game version, check the aircraft definitions, the native controls and the Mission Editor save format against that version before updating any pinned hashes. See `TESTING.md` for gameplay checks.
 

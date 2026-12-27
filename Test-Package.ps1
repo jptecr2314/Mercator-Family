@@ -16,7 +16,13 @@ try {
     if ($archive.Entries.Count -ne $expected.Count) {throw 'Unexpected entry count'}
     foreach ($entry in $expected) {
         $item = $archive.GetEntry($entry)
-        if (!$item -or $item.Length -lt 1 -or $item.Length -gt 16MB) {throw "Missing or invalid entry $entry"}
+        $limit=16MB
+        if ($entry -eq $plugin) {
+            foreach ($asset in 'DeckFinish.png','BatteryPaint.png','BatteryNormal.png','LowerMounts.bin') {
+                $limit += (Get-Item -LiteralPath "$PSScriptRoot/paint/$asset").Length
+            }
+        }
+        if (!$item -or $item.Length -lt 1 -or $item.Length -gt $limit) {throw "Missing or invalid entry $entry"}
         $reader = $item.Open()
         try {$hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($reader))}
         finally {$reader.Dispose()}

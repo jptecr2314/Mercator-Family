@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using JP.MercatorVtol.Receiver;
 
 namespace JP.MercatorVtol
 {
@@ -93,34 +94,99 @@ namespace JP.MercatorVtol
             // An unarmed KC-75 otherwise spends 15 s without a target and the
             // native combat pilot starts landing before anyone can call it.
             bool patrolling,climbing;
-            internal bool Active=>climbing||patrolling||r||queue.Count>0;
+            internal bool Active=>climbing||patrolling||Serving||queue.Count>0;
             bool Circling=>station.Active||FindPlan(d)!=null;
             internal bool Steady=>Air(d)&&Mathf.Abs(d.transform.right.y)<(Circling?.39f:.14f)&&
                 Mathf.Abs(Vector3.Dot(d.rb.angularVelocity,d.transform.forward))<.12f&&
                 Mathf.Abs(d.rb.linearVelocity.y)<7&&InBand(d,r);
-            readonly Station station=new Station();
+            readonly Station station;
             readonly Guide lead=new Guide(),wing=new Guide();
             Vector3 track,exitOffset,trim;
             float altitude,assigned,lostAt,nextSlot;
             bool wet,final,joining,lastHuman;
             Component probe;
 
-            internal Flight(KCTransfer u){unit=u;d=u.plane;hose=u.arms[4];lastHuman=Human(d);}
+            // One aircraft flies the orbit. Each granted station owns its own
+            // clearance, pilot, approach clock, contact state and breakaway.
+            internal readonly List<Flight> extra=new List<Flight>(3);
+            internal int Index=>Array.IndexOf(unit.arms,hose);
+            internal int Count=>(r?1:0)+extra.Count(s=>s.r);
+            internal bool Serving=>r||extra.Any(s=>s.r);
+            internal Flight Focus {
+                get {
+                    if(r&&!clear)return this;
+                    foreach(var s in extra)if(s.r&&!s.clear)return s;
+                    if(!r)foreach(var s in extra)if(s.r)return s;
+                    return this;
+                }
+            }
+            internal bool Trailing(KCHose h){
+                if(h==hose&&trailing)return true;
+                foreach(var s in extra)if(s.hose==h&&s.trailing)return true;
+                return false;
+            }
+            internal bool Allows(KCHose h,Aircraft a)=>!r||(a==r?h==hose:
+                h!=hose&&!FleetReceiver.Wide(r)&&!FleetReceiver.Wide(a)&&ServiceSpeed(r)==ServiceSpeed(a));
+            internal bool HasStation(bool boom)=>unit.arms.Any(h=>h&&h.Live&&h.Boom==boom);
+            internal Flight(KCTransfer u):this(u,new Station()){}
+            Flight(KCTransfer u,Station trackStation){
+                unit=u;d=u.plane;hose=u.arms[4];lastHuman=Human(d);station=trackStation;
+            }
+            static readonly int[] order={0,2,3,1,4};
+            void Assign(float now,Plan plan){
+                if(queue.Count==0||now<nextSlot)return;
+                foreach(var next in queue.Keys.OrderBy(PriorityOf).ToArray()){
+                    if(!HasStation(FleetReceiver.Dorsal(next))){
+                        queue.Remove(next);Pause(next,10);Reply(next,"STATION INOP");continue;
+                    }
+                    // Only the lead slot may steer the tanker to a rendezvous.
+                    // Keep a single AI approach lane. Players can fly the staggered reels.
+                    if(Serving&&(!Human(next)||joining||!Human(Focus.r)))continue;
+                    KCHose port=null;
+                    foreach(int i in order){
+                        var h=unit.arms[i];
+                        if(!h||!h.Live||now<h.retry||h.Occupant&&h.Occupant!=next||!CanUse(unit,h,next))continue;
+                        port=h;break;
+                    }
+                    if(!port)continue;
+                    var slot=this;
+                    if(r){
+                        slot=extra.FirstOrDefault(s=>!s.r&&now>=s.nextSlot);
+                        if(slot==null){
+                            if(extra.Count>=4)continue;
+                            slot=new Flight(unit,station);
+                            extra.Add(slot);
+                        }
+                    }
+                    bool first=!Serving;
+                    slot.lastHuman=lastHuman;slot.hose=port;slot.r=next;
+                    queue.Remove(next);slot.assigned=now;slot.clear=!unit.Manual;
+                    if(first&&plan==null&&!lastHuman&&station.SafeJoin(next)&&(next.transform.position-d.transform.position).sqrMagnitude>6000*6000){
+                        station.Leave();joining=true;
+                        altitude=Mathf.Clamp(next.transform.GlobalPosition().y,2100,5000);
+                    }
+                    Debug.Log("[Mercator] assigned "+next.definition.code+" to KC-75 station "+slot.Index);
+                }
+            }
             internal void Enqueue(Aircraft a){
                 if(queue.ContainsKey(a))return;
                 int slot=0;
                 while(queue.Values.Any(x=>x.slot==slot))slot++;
                 KCBridge.Take(a);
                 queue.Add(a,new Holding{slot=slot});
-                if(!r&&queue.Count==1){
+                if(!Serving&&queue.Count==1){
                     patrolling=false;
                     track=Flat(d.rb.linearVelocity);
                     altitude=Mathf.Clamp(d.transform.GlobalPosition().y,2100,5000);
                     lead.Reset();station.Leave();
                 }
             }
+            internal void ClearAll(string reason){
+                if(!ReferenceEquals(r,null))Clear(reason);
+                foreach(var s in extra)if(!ReferenceEquals(s.r,null))s.Clear(reason);
+            }
             internal void End(){
-                if(!ReferenceEquals(r,null))Clear("OFF STATION");
+                ClearAll("OFF STATION");
                 foreach(var a in queue.Keys)if(a){
                     if(ActiveWorld){Pause(a,10);Reply(a,"TANKER OFF STATION");}
                     KCPort.Set(KCPort.Fitted(a),false);
@@ -128,6 +194,7 @@ namespace JP.MercatorVtol
                 queue.Clear();station.Leave();climbing=trailing=patrolling=false;
             }
             internal void Clear(string reason){
+                if(hose&&hose.approach==r)hose.ReleaseApproach();
                 if(hose&&hose.target&&hose.target==r)hose.Drop();
                 KCPort.Set(probe?probe:KCPort.Fitted(r),false);
                 if(r){
@@ -158,39 +225,24 @@ namespace JP.MercatorVtol
                 // before reaching the 350 m service gate. Climb without accepting contacts.
                 var plan=FindPlan(d);
                 if(plan!=null&&plan.returning){if(Active)End();return;}
-                if(!lastHuman&&!r&&queue.Count==0&&!patrolling&&Bot(d)&&!Danger(d)&&
+                if(!lastHuman&&!Serving&&queue.Count==0&&!patrolling&&Bot(d)&&!Danger(d)&&
                    d.radarAlt<=350&&unit.Available&&!unit.Paused&&Time.time>=unit.suspendUntil){
                     if(!climbing){track=Flat(d.rb.linearVelocity);lead.Reset();climbing=true;}
                     return;
                 }
                 climbing=false;
-                if(r&&hose&&!hose.Live)Clear(hose.Boom?"BOOM INOP":"HOSE INOP");
+                CheckSlot();
                 if(!Available){if(Active||!ReferenceEquals(r,null))End();return;}
                 float now=Time.time;
-                foreach(var a in queue.Keys.Where(a=>!Suitable(a)||now-queue[a].entered>300||KCBridge.Occupied(a)).ToArray()){
+                foreach(var a in queue.Keys.Where(a=>!Suitable(a)||now-queue[a].entered>RequestTime(300)||KCBridge.Occupied(a)).ToArray()){
                     queue.Remove(a);
                     if(a){KCPort.Set(KCPort.Fitted(a),false);Pause(a,25);Reply(a,"QUEUE EXPIRED");}
                 }
-                if(!r&&!ReferenceEquals(r,null))Clear("LOST");
-                if(!r&&now>=nextSlot&&queue.Count!=0){
-                    var next=queue.Keys.OrderBy(PriorityOf).First();
-                    var port=unit.arms[JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(next)?4:0];
-                    if(!port||!port.Live){
-                        queue.Remove(next);
-                        Pause(next,10);
-                        Reply(next,"STATION INOP");
-                        return;
-                    }
-                    if(port.Occupant&&port.Occupant!=next)return;
-                    hose=port;r=next;
-                    queue.Remove(r);assigned=now;clear=!unit.Manual;
-                    if(plan==null&&!lastHuman&&station.SafeJoin(r)&&(r.transform.position-d.transform.position).sqrMagnitude>6000*6000){
-                        station.Leave();joining=true;
-                        altitude=Mathf.Clamp(r.transform.GlobalPosition().y,2100,5000);
-                    }
-                    Debug.Log("[Mercator] assigned "+r.definition.code+(hose.Boom?" to KC-75 boom":" to KC-75 left inner"));
-                }
+                foreach(var s in extra)s.CheckSlot();
+                Assign(now,plan);
+                foreach(var s in extra)if(s.r)s.Contact(now,false);
                 if(!r){
+                    if(Serving)return;
                     // Only take over a live, available AI in its combat state.
                     // Taxi, takeoff, landing, threats and reserve remain native.
                     if(!lastHuman && queue.Count==0 && !patrolling && plan==null){
@@ -203,7 +255,16 @@ namespace JP.MercatorVtol
                     }
                     return;
                 }
-                if(!Suitable(r)||(!wet&&now-assigned>280)||now-assigned>570||KCBridge.Occupied(r)){Clear("BREAKAWAY");return;}
+                Contact(now,true);
+            }
+            void CheckSlot(){
+                if(!r&&!ReferenceEquals(r,null))Clear("LOST");
+                else if(r&&(!hose||!hose.Live))Clear(hose&&hose.Boom?"BOOM INOP":"HOSE INOP");
+            }
+            void Contact(float now,bool leader){
+                if(hose.target==r&&hose.Flowing)wet=true;
+                if(!wet&&now-assigned>RequestTime(280)){Clear("APPROACH TIMED OUT");return;}
+                if(!Suitable(r)||now-assigned>Mathf.Max(570,RequestTime(280)+290)||KCBridge.Occupied(r)){Clear("BREAKAWAY");return;}
                 float distance=Vector3.Distance(r.transform.position,d.transform.position);
                 if(joining){
                     var delta=r.transform.position-d.transform.position;
@@ -211,12 +272,11 @@ namespace JP.MercatorVtol
                     if(distance>5500)track=Flat(delta+direction*1800+Vector3.Cross(Vector3.up,direction)*1200);
                     else {track=direction;joining=false;}
                 }
-                if(!lastHuman&&!Circling){
+                if(leader&&!lastHuman&&!Circling){
                     bool edge=station.NearEdge(d);
                     if(joining&&edge&&!station.SafeJoin(r))joining=false;
                     if(!joining&&(hose.Flowing||edge||now-assigned>65))station.Begin(d);
                 }
-                if(hose.target==r&&hose.Flowing)wet=true;
                 if(r.GetFuelLevel()>=(Human(r)?.998f:.82f)||(wet&&!hose.HoldingContact)){Clear(hose.Flowing?"TRANSFER COMPLETE":"DISCONNECT");return;}
                 if(!Steady&&distance<1500&&(lastHuman||distance<200)){
                     if(lostAt==0)lostAt=now;
@@ -240,7 +300,7 @@ namespace JP.MercatorVtol
                 if(a==d){
                     if(lastHuman)return false;
                     var plan=FindPlan(d);
-                    if(plan!=null&&!plan.returning){plan.Fly(lead,r);return true;}
+                    if(plan!=null&&!plan.returning){plan.Fly(lead,Focus.r);return true;}
                     if(climbing){
                         float rise=Mathf.Clamp((v.magnitude-80)*.65f,5,26);
                         lead.Aim(d,track*160+Vector3.up*rise,false,15);
@@ -250,7 +310,7 @@ namespace JP.MercatorVtol
                     if(d.radarAlt<650)climb=30;
                     float bank=55;
                     var course=station.Active?station.Course(d,f,out bank):track;
-                    int cruise=ServiceSpeed(r);
+                    int cruise=ServiceSpeed(Focus.r);
                     // Slow before rendezvous. Limit roll and climb demand on the slow leg.
                     if(cruise<160&&!joining){
                         bank=Mathf.Min(bank,12);

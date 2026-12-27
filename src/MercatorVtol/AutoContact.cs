@@ -7,6 +7,8 @@ namespace JP.MercatorVtol
         // Flight assistance belongs to the local pilot. The existing radio, queue,
         // tanker clearance, contact solver and fuel authority remain in charge.
         static ContactPilot contact;
+        internal static bool ContactOn(Aircraft a)=>AutoOn(a);
+        internal static bool Guiding(Aircraft a,Aircraft tanker)=>AutoOn(a)&&contact.active&&contact.lead==tanker;
         static bool AutoOn(Aircraft a)=>contact!=null&&a&&contact.receiver==a;
         internal static Command AutoOption(Aircraft a)=>AutoOn(a)?Command.TakeControl:Command.AutoContact;
         // The player mapper also runs between physics steps. Keep the indicated
@@ -57,6 +59,7 @@ namespace JP.MercatorVtol
         sealed class ContactPilot
         {
             internal readonly Aircraft receiver;
+            internal Aircraft lead;
             internal bool active,steering;
             internal string cue;
             internal float throttle;
@@ -105,22 +108,25 @@ namespace JP.MercatorVtol
                     else if(Mathf.Abs(d.transform.right.y)>.38f||!InBand(d,a))cue="WAIT FOR STEADY TANKER";
                     else if(manual)cue="CENTRE CONTROLS / RELEASE BRAKE";
                     if(cue!=null)return false;
-                    active=true;started=Time.time;station=h;
+                    active=true;started=Time.time;station=h;lead=d;
                     Tell("AUTO CONTACT / REFUEL TO TAKE CONTROL");
                 }
                 if(manual||station!=h||trail.z> -16||dv.magnitude>17||Mathf.Abs(d.transform.right.y)>.44f||
-                   (!wet&&Time.time-started>105)||wet&&(!h.HoldingContact||h.target!=a))return Stop();
+                   (!wet&&Time.time-started>AssistTime(a))||wet&&(!h.HoldingContact||h.target!=a))return Stop();
 
                 if(p&&!KCPort.Intact(p))return Stop();
                 if(!p||!KCPort.Extended(p)||h.Travel<1){
                     if(wet||final||Time.time-started>15)return Stop();
                     // Match velocity while both mechanisms extend. Never chase
                     // a head that is still inside the fairing.
-                    var staging=d.transform.position-d.transform.forward*110-d.transform.up*10;
+                    float side=h.Boom?0:d.transform.InverseTransformPoint(h.outlet.position).x;
+                    // Keep the two approaches on each wing staggered in trail.
+                    float trailDistance=h.Boom?110:82+h.reach;
+                    var staging=d.transform.TransformPoint(new Vector3(side,-10,-trailDistance));
                     guide.Aim(a,d.rb.linearVelocity+Vector3.ClampMagnitude((staging-a.transform.position)*.32f,5),true,contactAssist:true);
                     return true;
                 }
-                var tip=KCPort.Position(p);
+                var tip=KCPort.Position(p)+FamilyNet.PilotPhase(d,a);
                 var axis=h.Boom?d.transform.forward:h.head.forward;
                 var target=h.Boom?h.BoomStation:h.head.position;
                 if(h.Boom&&!wet&&!h.HoldingContact){
@@ -139,7 +145,7 @@ namespace JP.MercatorVtol
                 if(h.Flowing&&h.target==a&&!wet){
                     wet=true;
                     // Stop chasing the hose once its head starts following our probe.
-                    hold=d.transform.InverseTransformPoint(target+axis*1.55f);
+                    hold=d.transform.InverseTransformPoint(tip+axis*1.55f);
                 }
                 if(wet&&!h.Boom)target=d.transform.TransformPoint(hold);
                 var gap=target-tip;

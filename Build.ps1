@@ -35,6 +35,9 @@ if (Test-Path -LiteralPath $zipPath) {throw 'Use a fresh output directory to pre
 $work = (New-Item -ItemType Directory -Force -Path "$out/work").FullName
 $refs = @(Get-ChildItem -LiteralPath $managed -File -Filter '*.dll' | Sort-Object Name | ForEach-Object { '/reference:'+$_.FullName })
 $refs += "/reference:$core/BepInEx.dll","/reference:$core/0Harmony.dll"
+foreach ($asset in 'DeckFinish.png','BatteryPaint.png','BatteryNormal.png','LowerMounts.bin') {
+    $refs += "/resource:$PSScriptRoot/paint/$asset,$asset"
+}
 foreach ($paint in 'Blade','Cowl','Mantlet','Strut') {
     $refs += "/resource:$PSScriptRoot/paint/$paint.png,AC75.$paint"
 }

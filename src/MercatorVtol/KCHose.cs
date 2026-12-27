@@ -88,6 +88,7 @@ namespace JP.MercatorVtol
                 ribs[i]=child;spokes[i++]=Vector3.ProjectOnPlane(child.localPosition,Vector3.forward).normalized;
             }
         }
+        float displayLength;
         internal void Display(Aircraft donor,Aircraft partner,FamilyFrame f){
             if(!Live||f.x<=0){Stow();return;}
             Travel=f.x;
@@ -105,7 +106,7 @@ namespace JP.MercatorVtol
             Flowing=connected=(f.bits&512)!=0 && partner && probe;
             band.sharedMaterial=BuddyVisual.Lamp(Flowing);
             var root=outlet.position;
-            var end=Flowing?ProbeTip:root+donor.transform.TransformDirection(f.a);
+            var end=Flowing?ProbeTip:Boom?root+donor.transform.TransformDirection(f.a):donor.transform.TransformPoint(f.a);
             if(Boom){
                 PoseBoom(transform.InverseTransformDirection(end-root));
                 SetFins(f.b.x,f.b.y);
@@ -116,11 +117,15 @@ namespace JP.MercatorVtol
             head.rotation=Quaternion.LookRotation(axis,donor.transform.up);
             socket.rotation=head.rotation;
             Spread(Mathf.Lerp(.265f,1,Mathf.SmoothStep(0,1,f.y/3)));
+            displayLength=f.y;
+            DrawRemote(root,end,axis,donor.transform.up);
+        }
+        void DrawRemote(Vector3 root,Vector3 end,Vector3 axis,Vector3 up){
             for(int i=0;i<=N;i++){
                 float t=(float)i/N;
-                cable.P[i]=(end-root+axis*BuddyCable.Head)*t-Vector3.up*(t*(1-t)*f.y*.14f);
+                cable.P[i]=(end-root+axis*BuddyCable.Head)*t-Vector3.up*(t*(1-t)*displayLength*.14f);
             }
-            line.Draw(root,cable.P,donor.transform.up);
+            line.Draw(root,cable.P,up);
         }
         internal void Offer(Aircraft a){
             if(Boom!=FleetReceiver.Dorsal(a))return;
@@ -171,12 +176,13 @@ namespace JP.MercatorVtol
             var wake=drop*Mathf.Min(8,770/Mathf.Max(airflow.magnitude,60));
             var end=origin+cable.P[N]-forward*BuddyCable.Head;
             Vector3 bow=Vector3.zero,aim=Vector3.zero;
+            bool resync=false;
             if(target){
-                var tip=ProbeTip+FamilyNet.Lag(donor,target);
+                var tip=FamilyNet.ContactTip(donor,target,ProbeTip);
                 var delta=tip-end;
                 float depth=Vector3.Dot(delta,forward);
                 float radial=(delta-forward*depth).magnitude;
-                float speed=(target.rb.GetPointVelocity(tip)-velocity).magnitude;
+                float speed=(target.rb.GetPointVelocity(ProbeTip)-velocity).magnitude;
                 bool aligned=Vector3.Dot(KCPort.Direction(probe),forward)>.73f;
                 aim=tip-origin+forward*BuddyCable.Head;
                 bool approaching=depth<0 && depth>=-65 && radial<=10;
@@ -196,6 +202,15 @@ namespace JP.MercatorVtol
                     bool seated=entered && radial<.065f && depth>=-.075f && depth<=.115f;
                     settle=seated?settle+dt:0;
                     if(settle>=.1f)connected=true;
+                }
+                // A remote sample can advance several physics steps at once.
+                // Only absorb axial steps on an existing, slow, in-stroke latch.
+                // Let the reel catch up without crediting fuel across a gap.
+                if(connected&&!target.LocalSim&&speed<1.5f&&radial<.20f&&Mathf.Abs(depth)<1.25f&&
+                   aim.magnitude<=reach+.32f&&aim.magnitude>=reach-4.2f){
+                    var excess=forward*(depth-Mathf.Clamp(depth,-4f*dt,3f*dt));
+                    aim-=excess;delta-=excess;
+                    resync=excess.sqrMagnitude>.10f*.10f;
                 }
                 if(connected && (!Extended || !aligned || speed>5 || aim.magnitude>reach+.32f ||
                    aim.magnitude<reach-4.2f || Vector3.Dot(aim.normalized,-airflow.normalized)<.88f ||
@@ -217,7 +232,8 @@ namespace JP.MercatorVtol
                 var tangent=(cable.P[N-1]-cable.P[N]).normalized;
                 var residual=cable.Pull*(tangent-airflow.normalized);
                 if(target.LocalSim)target.rb.AddForceAtPosition(Vector3.ClampMagnitude(residual,320f),ProbeTip);
-                tick+=dt;
+                if(resync){tick=FlowRate=0;}
+                else tick+=dt;
                 if(tick>=.1f){
                     float sent=system.Pump(target,MeterHose(tick));
                     FlowRate=sent/tick;
@@ -233,7 +249,7 @@ namespace JP.MercatorVtol
             if(donor.LocalSim)donor.rb.AddForceAtPosition(cable.Reaction,origin);
             forward=cable.Forward;
             Spread(Mathf.Lerp(.265f,1,Mathf.SmoothStep(0,1,length/3)));
-            head.position=connected?ProbeTip+FamilyNet.Lag(donor,target):origin+cable.P[N]-forward*BuddyCable.Head;
+            head.position=connected&&target.LocalSim?ProbeTip:origin+cable.P[N]-forward*BuddyCable.Head;
             if(connected && target.LocalSim)cable.P[N]=head.position-origin+forward*BuddyCable.Head;
             head.rotation=Quaternion.LookRotation(forward,axis.up);
             var direction=connected||guide?KCPort.Direction(probe):forward;

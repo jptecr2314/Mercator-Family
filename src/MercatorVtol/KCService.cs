@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace JP.MercatorVtol
 {
-    internal enum Command { Refuel, Request, Cancel, Extend, Retract, Disconnect, Offer, StandDown, Deploy, Reel, Clear, Breakaway, Back, AutoContact, TakeControl }
+    internal enum Command { Refuel, Request, Cancel, Extend, Retract, Disconnect, Offer, StandDown, Deploy, Reel, Clear, Breakaway, Back, AutoContact, TakeControl, Orbit }
     internal static partial class KCService
     {
         static readonly List<Flight> flights=new List<Flight>();
@@ -16,6 +16,9 @@ namespace JP.MercatorVtol
         static readonly Dictionary<Aircraft,Departure> exits=new Dictionary<Aircraft,Departure>();
         static readonly AccessTools.FieldRef<AIPilotCombatModes,List<Missile>> Alerts=AccessTools.FieldRefAccess<AIPilotCombatModes,List<Missile>>("missileAlerts");
         static ConfigEntry<bool> receive;
+        static ConfigEntry<int> timeout;
+        internal static int RequestTime(int normal)=>timeout?.Value>0?timeout.Value:normal;
+        internal static float AssistTime(Aircraft a)=>FamilyNet.Client?FamilyNet.Track(a).assistTime:RequestTime(105);
         static float next;
         const float DirectorRange=400f;
         internal static bool ActiveWorld=>FamilyNet.Flying;
@@ -48,7 +51,7 @@ namespace JP.MercatorVtol
             return ServiceSpeed(receiver) switch {
                 78=>speed>65&&speed<96,
                 95=>speed>75&&speed<120,
-                _=>speed>113&&speed<212
+                _=>speed>113&&speed<220
             };
         }
         static string FlightGate(Aircraft a)=>ServiceSpeed(a)==78?"GEAR UP IF FITTED / ABOVE 120 M AND 65 M/S":"GEAR UP / ABOVE 120 M AGL AND 75 M/S";
@@ -56,6 +59,9 @@ namespace JP.MercatorVtol
         static bool EligibleBot(Aircraft a)=>Bot(a)&&!Danger(a)&&!Seat(a).flightInfo.EnemyContact;
         static bool AI=>receive.Value&&KCBridge.Receive;
         internal static void Install(Harmony harmony,ConfigFile cfg){
+            timeout=cfg.Bind("KC-75","Refuel request timeout (seconds)",0,new ConfigDescription(
+                "Host or solo. Seconds per waiting, queue and approach phase, including Auto Contact. 0 keeps the original timers. Does not extend a live transfer or override safety checks.",
+                new AcceptableValueRange<int>(0,1800)));
             receive=cfg.Bind("KC-75","AI receivers",true,"Allow unengaged AI fighters to request KC-75 fuel in single-player or on the host.");
             dispatch=cfg.Bind("KC-75","AI dispatch",true,"Let player requests use a normal AI launch slot when no nearby KC-75 is available.");
             harmony.Patch(AccessTools.Method(typeof(FactionHQ),"DeployAIAircraft"),prefix:new HarmonyMethod(typeof(KCService),nameof(Dispatch)));
@@ -73,7 +79,14 @@ namespace JP.MercatorVtol
             harmony.Patch(AccessTools.Method(typeof(AIPilotCombatModes),"FixedUpdateState"),prefix:new HarmonyMethod(typeof(KCService),nameof(Steer)){priority=Priority.First+10});
         }
         static void Tell(string msg){if(AircraftActionsReport.i)AircraftActionsReport.i.ReportText("KC-75 / "+RefuelSpeed.Message(msg),3);}
-        static Flight Job(Aircraft a)=>a?flights.FirstOrDefault(j=>j.r==a||j.queue.ContainsKey(a)||j.d==a&&!Receiver(a)):null;
+        static Flight Job(Aircraft a){
+            if(a)foreach(var j in flights){
+                if(j.r==a||j.queue.ContainsKey(a))return j;
+                foreach(var slot in j.extra)if(slot.r==a)return slot;
+                if(j.d==a&&!Receiver(a))return j;
+            }
+            return null;
+        }
         static Flight Donor(KCTransfer u)=>flights.FirstOrDefault(j=>j.unit==u);
         static KCHose Physical(Aircraft a,out KCTransfer unit){
             unit=null;
@@ -96,7 +109,11 @@ namespace JP.MercatorVtol
             if(j!=null)return j.unit==unit&&j.r==a&&j.clear;
             return !unit.Manual&&!KCBridge.Occupied(a);
         }
-        internal static string Join(Aircraft a)=>JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(a)?"JOIN BOOM":"JOIN LEFT INNER";
+        internal static string Join(Aircraft a){
+            var j=Job(a);
+            int i=FamilyNet.Client?FamilyNet.Track(a).armIndex:j?.Index??0;
+            return i switch {4=>"JOIN BOOM",3=>"JOIN RIGHT OUTER",2=>"JOIN RIGHT INNER",1=>"JOIN LEFT OUTER",_=>"JOIN LEFT INNER"};
+        }
         internal static bool CanUse(KCTransfer unit,KCHose h,Aircraft a){
             var j=Donor(unit);
             if(h.Boom!=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(a))return false;
@@ -104,8 +121,10 @@ namespace JP.MercatorVtol
                 if(JP.MercatorVtol.Receiver.FleetReceiver.Wide(a)&&unit.arms.Any(x=>x&&x.Occupant&&x.Occupant!=a))return false;
             }
             if(unit.arms.Any(x=>x&&x.Occupant&&x.Occupant!=a&&JP.MercatorVtol.Receiver.FleetReceiver.Wide(x.Occupant)))return false;
-            if(j==null||!j.r)return true;
-            return (a==j.r)==(h==j.hose);
+            if(j==null)return true;
+            if(!j.Allows(h,a))return false;
+            foreach(var slot in j.extra)if(!slot.Allows(h,a))return false;
+            return true;
         }
         internal static bool Cleared(KCTransfer unit,Aircraft a){
             if(FamilyNet.Client){
@@ -113,16 +132,20 @@ namespace JP.MercatorVtol
                 var l=FamilyNet.Track(owner);
                 if(FamilyNet.Busy(owner)&&l.assignment==(owner==a?unit.plane:a))return l.clear;
             }
-            return Donor(unit) is Flight j&&j.r==a?j.clear:!unit.Manual;
+            return Job(a) is Flight j?j.unit==unit&&j.r==a&&j.clear:!unit.Manual;
         }
         internal static void Direct(KCTransfer u){
-            var j=Donor(u);
+            var leader=Donor(u);
+            DirectOne(u,leader);
+            if(leader!=null)foreach(var slot in leader.extra)DirectOne(u,slot);
+        }
+        static void DirectOne(KCTransfer u,Flight j){
             if(j==null||!j.r||!j.hose||!j.hose.Live||!(u.Manual?u.Commanded:j.trailing)||!CanUse(u,j.hose,j.r))return;
             foreach(var h in u.arms)if(h&&h!=j.hose&&h.approach==j.r)h.ReleaseApproach();
             j.hose.Select(j.r);
         }
         internal static bool Deploy(KCTransfer u,KCHose h)=>h&&h.Live&&
-            (u.Manual?u.Commanded:h.Travel>0||Donor(u) is Flight j&&j.hose==h&&j.trailing);
+            (u.Manual?u.Commanded:h.Travel>0||Donor(u) is Flight j&&j.Trailing(h));
         static void Pause(Aircraft a,float duration){
             if(!a)return;
             hold[a]=Time.time+duration;KCBridge.Release(a,hold[a]);
@@ -148,15 +171,14 @@ namespace JP.MercatorVtol
         static Flight Choose(Aircraft a){
             Flight pick=null;
             var preferred=PreferredTanker(a);
-            int station=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(a)?4:0;
+            bool boom=FleetReceiver.Dorsal(a);
             float best=float.PositiveInfinity;
             foreach(var j in flights){
                 if(a==j.d||!j.Available||a.NetworkHQ!=j.d.NetworkHQ)continue;
-                var port=j.unit.arms[station];
-                if(!port||!port.Live)continue;
+                if(!j.HasStation(boom))continue;
                 float range=Vector3.Distance(a.transform.position,j.d.transform.position);
                 if(range>=50000)continue;
-                float score=range+(j.queue.Count+(j.r?1:0))*4200;
+                float score=range+(j.queue.Count+j.Count)*4200;
                 if(pick!=null && pick.d.definition!=j.d.definition){
                     if(j.d.definition!=preferred)continue;
                 }else if(score>=best)continue;
@@ -177,7 +199,7 @@ namespace JP.MercatorVtol
             j.Enqueue(a);
             Reply(a,"REQUEST ACCEPTED");return true;
         }
-        internal static Aircraft Client(Aircraft a)=>FamilyNet.Client?FamilyNet.Track(a).assignment:Job(a)?.r;
+        internal static Aircraft Client(Aircraft a)=>FamilyNet.Client?FamilyNet.Track(a).assignment:Job(a)?.Focus.r;
         internal static IEnumerable<Command> Options(Aircraft a){
             var j=Job(a);
             if(Receiver(a)){
@@ -192,7 +214,7 @@ namespace JP.MercatorVtol
                 if(!unit.Offering&&!unit.Paused)yield return Command.StandDown;
                 yield return unit.Commanded?Command.Reel:Command.Deploy;
                 if(Client(a)){
-                    if(unit.Commanded&&!(FamilyNet.Client?FamilyNet.Track(a).clear:j.clear))yield return Command.Clear;
+                    if(unit.Commanded&&!(FamilyNet.Client?FamilyNet.Track(a).clear:j.Focus.clear))yield return Command.Clear;
                     yield return Command.Breakaway;
                 }
             }
@@ -222,7 +244,8 @@ namespace JP.MercatorVtol
                 return;
             }
             var u=a.GetComponent<KCTransfer>();if(!u)return;
-            var j=Donor(u);
+            var leader=Donor(u);
+            var j=leader?.Focus;
             if(cmd==Command.Offer||cmd==Command.Deploy){
                 var reason=ServiceGate(u,a);
                 if(reason!=null){Reply(a,reason);return;}
@@ -236,8 +259,11 @@ namespace JP.MercatorVtol
             }
             if(cmd==Command.Breakaway&&(j==null||!assigned||j.r!=assigned))return;
             if(cmd!=Command.StandDown&&cmd!=Command.Reel&&cmd!=Command.Breakaway)return;
-            if(cmd==Command.StandDown){u.Paused=true;u.Offering=false;j?.End();}
-            else j?.Clear("BREAKAWAY");
+            if(cmd==Command.StandDown){u.Paused=true;u.Offering=false;leader?.End();}
+            else if(cmd==Command.Breakaway){
+                j.Clear("BREAKAWAY");
+                if(leader.Serving)return;
+            }else leader?.ClearAll("BREAKAWAY");
             u.Manual=true;u.ResetHoses();Reply(a,u.Paused?"OFF STATION":"STOWING");
         }
         internal static bool Instruments(Aircraft a,out KCTransfer unit,out KCHose arm,out Aircraft r,out bool tanker){
@@ -254,10 +280,12 @@ namespace JP.MercatorVtol
                 if(l.queued||!l.assignment)return false;
                 if(tanker)r=l.assignment;
                 else unit=l.assignment.GetComponent<KCTransfer>();
-                if(unit&&unit.arms!=null&&unit.arms.Length>4)arm=unit.arms[JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(r)?4:0];
+                if(unit&&unit.arms!=null&&unit.arms.Length>4)arm=unit.arms[l.armIndex];
             }
             if(!arm){
-                var j=Job(a);if(j==null||!j.r||(!tanker&&j.r!=a))return false;
+                var j=Job(a);
+                if(tanker)j=j?.Focus;
+                if(j==null||!j.r||(!tanker&&j.r!=a))return false;
                 unit=j.unit;arm=j.hose;r=j.r;
             }
             return unit&&arm&&arm.Live&&Air(r)&&Air(unit.plane)&&(unit.transform.position-r.transform.position).sqrMagnitude<DirectorRange*DirectorRange;
@@ -302,6 +330,7 @@ namespace JP.MercatorVtol
                 radial=LiftControl.Mapping(GameManager.playerInput,"Radial Menu");
             }
             var j=Job(a);
+            if(j!=null&&j.d==a)j=j.Focus;
             if(FamilyNet.Client && FamilyNet.StatusText(a) is string statusText)return statusText;
             if(!Receiver(a)){
                 var u=a.GetComponent<KCTransfer>();

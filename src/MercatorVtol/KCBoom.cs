@@ -304,7 +304,15 @@ namespace JP.MercatorVtol
             return seated;
         }
         void LateUpdate(){
-            if(!Boom)return;
+            if(!Boom){
+                // Presentation between snapshots follows the actual local tip.
+                // Never move an aircraft, or feed this back into host physics.
+                if(FamilyNet.Client&&Flowing&&target&&probe&&head&&line!=null&&Extended){
+                    head.position=ProbeTip;
+                    DrawRemote(outlet.position,ProbeTip,head.forward,transform.up);
+                }
+                return;
+            }
             UpdatePaint();
             if(!target||!probe||!Live)return;
             if(Time.timeScale==0 && GameManager.gameState==GameState.SinglePlayer){

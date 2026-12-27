@@ -41,6 +41,7 @@ namespace JP.MercatorVtol
                 int face=-1; Vector2 c=default,dx=default,dv=default;
                 var tex=Skin.uv;
                 // Port side is the minimum local X at this station.
+                double centerY=front?-.10:-.62;
                 double Surface(double y,double z)
                 {
                     double edge=double.PositiveInfinity;
@@ -61,7 +62,7 @@ namespace JP.MercatorVtol
                             var x=a.x+p*(b.x-a.x)+q*(d.x-a.x);
                             if(x>=edge)continue;
                             edge=x;
-                            if(y!=-.192 || z!=station)continue;
+                            if(y!=centerY || z!=station)continue;
                             face=i;
                             var start=tex[indices[i]];
                             var db=tex[indices[i+1]]-start;
@@ -75,8 +76,7 @@ namespace JP.MercatorVtol
                     return edge;
                 }
 
-                const double centerY=-.192;
-                double centerX=Surface(centerY,station)+.224;
+                double centerX=Surface(centerY,station)+(front?.250:.316);
                 if(face<0)throw new InvalidOperationException("No paint surface at "+path);
                 Centre=c;Right=dx;Up=dv;
                 int mat=0;

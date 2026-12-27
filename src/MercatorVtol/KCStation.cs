@@ -99,7 +99,7 @@ namespace JP.MercatorVtol
                 escort=null;
                 var job=Donor(u);
                 float error=Mathf.Abs(Offset().magnitude-radius);
-                state=job!=null && job.r?Phase.Serving:
+                state=job!=null && job.Serving?Phase.Serving:
                     error<Mathf.Max(550,radius*.09f)&&Mathf.Abs(a.transform.GlobalPosition().y-center.y)<220?Phase.Orbit:Phase.Transit;
                 return true;
             }
@@ -112,7 +112,8 @@ namespace JP.MercatorVtol
                 var radial=range>2?offset/range:Flat(v);
                 var tangent=Vector3.Cross(Vector3.up,radial)*turn;
                 float error=range-radius;
-                float cruise=receiver?ServiceSpeed(receiver):speed;
+                // Preserve the TNK order. Only slow receivers require a separate speed band.
+                float cruise=receiver && ServiceSpeed(receiver)<160?ServiceSpeed(receiver):speed;
                 float bank=receiver?19:Mathf.Clamp(4+Mathf.Atan(cruise*cruise/(9.81f*radius))*Mathf.Rad2Deg,26,43);
                 float look=Mathf.Max(1450,cruise*17);
                 // A continuous vector field captures the circle from either side.

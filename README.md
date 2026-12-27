@@ -1,4 +1,4 @@
-# Mercator Family 0.1.5.1 Beta
+# Mercator Family 0.1.5.2 Beta
 
 **By Jp.T** · Nuclear Option
 
@@ -48,14 +48,14 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 | --- | --- |
 | Launch a Hammerhead | In the C-75V loadout, remove the dorsal radar and select **Dorsal → 4× Q-4D**. Fly level, gear up, at 150 m AGL and 95 m/s or more. Hold **Alt + O** for 0.5 s, release and wait for separation. The rack has a separate control outside the weapon wheel. FS-12 and FS-20 are transport only. |
 | Plan a tanker orbit | Expand the tactical map. Look for the **TNK** hint next to a side button, choose the model and click **Pick centre**. Select the point and press **Request tanker**. |
-| Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane, Ibis and RAH-72). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow **JOIN LEFT INNER** with a probe or **JOIN BOOM** with a fuel door. |
+| Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane, Ibis and RAH-72). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow the assigned **LEFT/RIGHT INNER/OUTER** cue with a probe or **JOIN BOOM** with a fuel door. |
 | Fly the tanker | Start at 55% for a runway departure. Fly above 500 m AGL. Match the assigned speed below. In **REFUEL**, choose **Available for Refueling**, **Deploy Station**, then **Clear for Contact** when ready. Use **End Service** before receiving fuel yourself. |
 | Find the gunship controls | Select an AC-75 gun and put the target below the left wing. Follow **PORT** on the display. Both guns can point straight left. Adjust your orbit if the display shows **Wing limit**. |
 
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.1]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.2]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. If a variant is missing, check for older copies of the plugin and other mods that change the cargo bays or weapon mounts.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all six. All aircraft stay registered for saved missions and multiplayer.
 
@@ -77,7 +77,7 @@ Prices cover the airframe only. The original C-75 keeps its in-game price and de
 | KC-75 | $307m | Four jet engines for fast rendezvous. Carry 42 tonnes of extra fuel and use the centre boom or four wing hoses. |
 | KC-75T | $307m | Six engines from the AC-75, each driving two counter-rotating ten-blade scimitar propellers. Same extra fuel, boom, hoses and controls as the jet. |
 | C-75S | $328m | Deliver urgent cargo between runways. Four independently vectored engines add agility and afterburners provide bursts of speed at high fuel cost. |
-| AC-75 | $352m | Circle a target to the left and support ground forces with two side-firing stations, with a choice of 120 mm and 155 mm guns aft. |
+| AC-75 | $352m | Circle a target to the left and support ground forces with two side-firing stations, with an optional 120 mm howitzer forward and a choice of 120 mm or 155 mm guns aft. |
 | C-75V | $374m | Reach landing zones without a runway using twelve lift jets and Auto Hover. Fit the dorsal rack to ferry aircraft. |
 
 ## KC-75 and KC-75T Mercator
@@ -98,13 +98,15 @@ Choose KC-75 for runway operations. Two auxiliary tank assemblies replace the ca
 4. Press **Request tanker**. Your team needs AI dispatch enabled, aircraft above reserve and a compatible friendly airbase. When all enabled AI slots are occupied, the order waits for a deployment slot. You can edit the queued orbit or press **Cancel** and confirm. A queued order consumes no aircraft. The pilot taxis out and takes off. Check the status, measured altitude, speed and fuel while it climbs. The cyan ring marks the assigned orbit.
 5. Use **Move centre** or change the settings and press **Apply changes** to retask the same aircraft. **Return** requires confirmation. Press **TNK** again to close the page. Closing the map leaves the order active.
 
-The tanker stays on station without a mission countdown. For fuel, use the separate **REFUEL** radio call and fly to the tanker. Its speed adapts to the assigned receiver. Terrain and flight safety can override your settings. A tight turn may take more space than the planned radius.
+The tanker stays on station without a mission countdown. For fuel, use the separate **REFUEL** radio call and fly to the tanker. A jet request keeps the speed selected on TNK. Helicopters and other slow receivers still use their lower service speeds. Terrain and flight safety can override your settings. A tight turn may take more space than the planned radius.
 
 An incoming missile interrupts contact and gives control back to the game's defensive AI. After the alert clears, the tanker regroups for 18 seconds, favouring a friendly airborne jammer if one is active, then tries to recapture the orbit. Countermeasures depend on the alert, available equipment and native AI. A damaged engine, major structural damage, depleted transfer cells or the 52.5 t reserve can end the mission. Approach, go-arounds and landing use the game's pilot.
 
+For practice, open **F1 → Mercator Family → KC-75 → Refuel request timeout (seconds)** with a BepInEx Configuration Manager installed. Set 600 for ten minutes per waiting, queue or approach phase. The host controls this setting for everyone. Zero restores the original timers. Auto Contact follows the approach limit. Safety checks and reserve limits still apply.
+
 ### Pick the right station
 
-* **Station selection** — An assigned receiver deploys its own station. A free approach selects one compatible station and holds it while you close in. If flying the tanker, **Deploy Station** arms service and waits for an assignment. **Stow Stations** reels in the equipment.
+* **Station selection** — Fly to the station named on your HUD. Compatible players can request separate wing baskets at the same time. The single boom serves one receiver at a time. Wide aircraft need the entire area clear. A free approach selects one compatible station and holds it while you close in. If flying the tanker, **Deploy Station** arms service and waits for an assignment. **Stow Stations** reels in the equipment.
 * **Boom damage** — Hard contact, projectiles and blast can damage the spar, telescoping tube or fins. At half integrity, delivery drops from 24 to 12 kg/s. A broken boom disconnects immediately. The wing hoses remain available. Repair the ramp at base to restore the boom.
 * **Centre boom** — C-75 Mercator, SFB-81 Darkreach, AB-4 Alkyon, A-19 Brawler, FS-12 Revoker and Q-4D Hammerhead. The Revoker's fuel door sits behind the cockpit. The Mercator variants, FS-32SV, Courier, AAC-29 and BG-280 retain their existing doors. The optional A-10 adapter requires an identifiable nose and remains experimental.
 * **Wing baskets** — EW-25 Medusa, KR-67 Ifrit, FS-20 Vortex, T/A-30 Compass, VT-7 Vagrant, CI-22 Cricket, UH-90 Ibis, SAH-46 Chicane and VL-49 Tarantula. Vortex and Ifrit Family probes take priority when present. The Monarch keeps its own fitting. The Ibis and Chicane extend longer probes forward. From left to right the hoses extend 15, 39, 18 and 36 m. Keep clear of the rotors.
@@ -142,7 +144,7 @@ For additional Ifrit variants, use a matching KR-67 Ifrit Family build with rece
 1. Place an allied KC-75 in the mission or have a teammate fly one. Give the tanker fuel in the auxiliary cells and allow room for a wide turn. A serviceable AI tanker orbits while waiting for calls. At reserve or under missile threat, the game's pilot takes over. The nearest available tanker within 50 km gets priority, with a penalty for a busy queue.
 2. Fly the receiver above 120 m AGL with retractable gear up, above 75 m/s (65 m/s for the Chicane, Ibis and RAH-72) and below 98.5% fuel. Hold **REFUEL** in the radial menu for 0.4 seconds. Centre the stick, then release over **Request Refueling**. You can also release on REFUEL and reopen the menu within five seconds.
 3. **AWAITING AI LAUNCH** means HQ is looking for a deployment opportunity. During **TAXI / CLIMB**, allow the aircraft to reach 350 m above ground. You can cancel the request at either stage.
-4. Follow the bearing, distance, altitude and speed. On clearance, **JOIN BOOM** directs you to the centre and **JOIN LEFT INNER** to the long left hose. You can use **Open Fuel Door** or **Extend Probe** for a manual opening. **Close Fuel Door**, **Retract Probe**, **Cancel Request** or **Disconnect** ends the request.
+4. Follow the bearing, distance, altitude and speed. On clearance, **JOIN BOOM** directs you to the centre and the four wing calls identify the side and basket, for example **JOIN RIGHT INNER**. You can use **Open Fuel Door** or **Extend Probe** for a manual opening. **Close Fuel Door**, **Retract Probe**, **Cancel Request** or **Disconnect** ends the request.
 5. Within 400 m, clearance and a deployment command let the probe or door start opening. The tactical screen can show **AAR RX** or **AAR TX** when target and landing video are inactive. Move the diamond toward the centre. Watch the gap and closure rate. Confirm a green ring and a rising kilogram count. When the AI tanker banks, follow the bank cue and match its turn. You retain control during manual refuelling.
 
 ### Auto Contact
@@ -159,7 +161,7 @@ Use **REFUEL → Take Control** to resume manual flight with the request intact.
 
 Watch the KC-75 cue for the current radial menu binding and the next step. The offer command requires gear up, at least 350 m above terrain, speed above 60 m/s, usable auxiliary fuel above reserve and clear reels. A higher, steady orbit gives the receiver time to join. If you select End Service, use the same menu to reopen the station.
 
-For coordinated service, fly level above 500 m AGL. Aim for **78 m/s** with the Ibis, Chicane or RAH-72, **95 m/s** with the Cricket, Tarantula or OA-27 and **160 m/s** otherwise. These are in-game groundspeed targets. Check weight, terrain and available lift before slowing down. Break away if either aircraft cannot maintain level flight. Hold **REFUEL**, select **Available for Refueling**, then **Deploy Station**. When the assigned pilot is in position, use **Clear for Contact**. **Breakaway** and **Stow Stations** interrupt service. **End Service** closes the station.
+For coordinated service, fly level above 500 m AGL. Aim for **78 m/s** with the Ibis, Chicane or RAH-72, **95 m/s** with the Cricket, Tarantula or OA-27 and **160 m/s** otherwise. These are in-game groundspeed targets. Check weight, terrain and available lift before slowing down. Break away if either aircraft cannot maintain level flight. Hold **REFUEL**, select **Available for Refueling**, then **Deploy Station**. When the assigned pilot is in position, use **Clear for Contact**. Clear each pilot in turn. **Breakaway** releases the selected receiver. **Stow Stations** interrupts all contacts. **End Service** closes the station.
 
 The queue clears one receiver at a time. Automatic proximity mode allows independent contacts. Large aircraft and rotorcraft use the tanker alone to keep adjacent stations clear. Four probe-equipped fighters can use the wing hoses. There is no centre basket.
 
@@ -195,21 +197,32 @@ Choose **Gun Bay / Fwd → 35 mm Autocannon** for the single-barrel alternative 
 
 After resupply the AC-75 now counts the loaded rounds separately from spare magazines. A reload already under way keeps its timer. When a side gun is selected, the AI pilot follows the aircraft’s direction of travel. Turret aiming and manual flight controls stay independent. On short final below 14 m, the AI also raises its aim point if descent is too steep. The normal controls, brakes and damage model remain active. Use normal speed for landings.
 
-The Gun Bay replaces the cargo loadout. Select each station separately in the hangar. The former middle station and its 57 mm and 76 mm choices have been retired. When loading older AC-75 missions, the plugin skips the middle slot and keeps the other selections.
+The Gun Bay replaces the cargo loadout. Select each station separately in the hangar. The former middle port station has been retired. The GX-5 has also been removed from this gunship. Older missions keep both remaining side guns, rocket mounts and dorsal radar.
 
 | Station | Standard | Alternatives |
 | --- | --- | --- |
-| Forward | 30 mm rotary · 2,700 rounds | 20 mm rotary · 4,500, 25 mm autocannon · 3,000 or 35 mm autocannon · 1,080 |
+| Forward | 30 mm rotary · 2,700 rounds | 20 mm rotary · 4,500, 25 mm autocannon · 3,000, 35 mm autocannon · 1,080 or 120 mm howitzer · 120 |
 | Aft | 120 mm howitzer · 120 rounds | 155 mm railgun · 72, 155 mm guided artillery · 90, 155 mm nuclear artillery · 18, or Empty |
-| Power | GX-5 module | Empty |
 
 For a different aft gun, open **Gun Bay / Aft** in the loadout menu. The railgun fires directly and recharges in seven seconds. The conventional 155 mm gun takes six seconds to reload. Designate a target for either artillery model. The nuclear choice is marked **155 NUC**. It requires mission permission. A full load of 18 rounds costs three tactical warheads. Each warhead supplies up to six rounds. Only complete groups of six unused rounds return to stock. Select the station yourself and use manual fire. Allow twelve seconds to reload. No preset selects it automatically.
 
 The PORT indicator shows the selected station, ammunition and aiming cue. Judge the sector against the airframe as it banks. The native firing interlock still checks alignment and obstructions. Both guns rest level with the airframe. The 30 mm uses the game’s rotary gun pod sound and fires at 3,000 rounds per minute. With 2,700 rounds you have 54 seconds of continuous fire. Use short bursts to conserve ammunition.
 
-The Heavy preset pairs the 35 mm autocannon with the 120 mm howitzer. JAL, JATO and dorsal radar remain optional. The gunship carries 180 flares. The nose camera uses the game's EO/IR system and a dedicated tracking head in place of the laser. This variant has no lift pack or dorsal aircraft carrier.
+Choose **Twin 120** for a 120 mm howitzer in each position. Each station has its own 120 rounds and its own reload cycle. Select **Gun Bay / Fwd** to pair the front howitzer with a different rear gun. The Heavy preset pairs the 35 mm autocannon with the 120 mm howitzer. JAL, JATO and dorsal radar remain optional. The gunship carries 180 flares. The nose camera uses the game's EO/IR system and a dedicated tracking head in place of the laser. This variant has no lift pack or dorsal aircraft carrier.
 
-Choose a gun with the weapon selector. Bank left around the target and keep it abeam. Aim with your view or designate a target. Both barrels can point straight out to the left or depress up to 52° when abeam. The available angle narrows near the wing to clear the propellers and the outer exhaust. Follow the PORT cue and wait for alignment before firing. Other guns can engage automatically when the game's turret auto control is enabled. Leave unwanted gun positions empty to carry just one weapon.
+Choose a gun with the weapon selector. Bank left around the target and keep it abeam. Aim with your view or designate a target. At level aim the forward gun covers 50° toward the nose and 24° toward the tail from the left beam. The aft gun covers 13° toward the nose and 50° toward the tail. Abeam, both can depress 52° relative to the fuselage. The forward mount can aim 8° above the beam and the aft mount 3.5° under the outer wing. Ease the left bank if the HUD shows **EASE BANK**. If the wing blocks the shot, keep the target closer to the left beam. The HUD checks the native aiming solution for lead and drop. **TRACK** shows the remaining pointing error. **ALIGNED** means the gun is pointing at the solution and its station is ready. It does not guarantee a hit. For the 30 mm, **LONG / CLOSE IN** warns beyond 2 km slant range because rounds can expire before impact. Other guns can engage automatically when the game's turret auto control is enabled. Leave unwanted gun positions empty to carry just one weapon.
+
+**Target Orbit**
+
+Designate a hostile surface target to your left. Approach a left turn at 1–9 km horizontal range, at least 550 m above the target and 200 m above terrain, with the gear up and airspeed above 306 km/h. Open the radial menu and choose **Target Orbit**. The assist captures the current altitude and radius, then schedules speed for the turn. The HUD shows the requested radius and speed. The pilot still chooses the weapon and fires.
+
+Select **Target Orbit** again, clear the designation, use the brake or give a firm stick input to take over. The assist releases when the target is destroyed. Fly clear of terrain and threats yourself. It does not perform automatic terrain avoidance.
+
+**Optional lower stations**
+
+Pick **Full battery** or fit **Lower / Fwd** (30 mm, 9,000 rounds) and **Lower / Aft** (57 mm, 720 rounds) separately. Both turrets are included in Mercator Family. Neither Courier nor Bastion is required. Keep the same mod set on all peers.
+
+The lower guns deploy above 55 m AGL with the gear fully up. Wait for the doors and lifts. Lowering the gear or descending below 30 m stows the guns. Each mount uses its own ammunition, turret and roof section. Severe damage to the supporting section locks the affected gun. The V-FWD and V-AFT HUD labels distinguish the lower guns from the port pair.
 
 The 120 mm gun reloads one round at a time in about five seconds. Keep the target designated while the guided shell is in flight. The AC-75 and KC-75T use engine-driven propeller audio, with separate cockpit and flyby sounds.
 

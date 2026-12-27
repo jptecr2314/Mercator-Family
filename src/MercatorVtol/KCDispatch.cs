@@ -23,7 +23,7 @@ namespace JP.MercatorVtol
             "HOLD LEVEL / 160 M/S","CLEARED","STOWING","TANKER LAUNCHED","AWAITING AI LAUNCH",
             "TANKER TAXI / CLIMB","TANKER OUT OF RANGE","TANKER UNAVAILABLE","AI LAUNCH COOLDOWN",
             "HOLD 78 M/S","HOLD 95 M/S","HOLD 160 M/S","GEAR UP IF FITTED / ABOVE 120 M AND 65 M/S",
-            "WAITING FOR AI SLOT"
+            "WAITING FOR AI SLOT","APPROACH TIMED OUT"
         };
         static Aircraft recipient;
         static float noticeUntil;
@@ -101,7 +101,7 @@ namespace JP.MercatorVtol
             bool waiting=refusal=="WAITING FOR AI SLOT";
             if(refusal!=null&&!waiting){Reply(a,refusal);return false;}
             KCBridge.Take(a);
-            requests[a]=new Call{hq=a.NetworkHQ,launched=outbound,waiting=waiting,until=outbound?until:Time.time+(waiting?180:30)};
+            requests[a]=new Call{hq=a.NetworkHQ,launched=outbound,waiting=waiting,until=outbound&&RequestTime(0)==0?until:Time.time+RequestTime(waiting||outbound?180:30)};
             Reply(a,waiting?refusal:outbound?"TANKER TAXI / CLIMB":"AWAITING AI LAUNCH");
             return true;
         }
@@ -125,7 +125,7 @@ namespace JP.MercatorVtol
                         if(!c.takeoffSeen&&Nearby(a,flight.d)&&
                            (Seat(flight.d)?.currentState is AIPilotTakeoffState||Air(flight.d))){
                             c.takeoffSeen=true;
-                            c.until=Mathf.Max(c.until,Time.time+90f);
+                            if(RequestTime(0)==0)c.until=Mathf.Max(c.until,Time.time+90f);
                         }
                         if(c.takeoffSeen)break;
                     }
@@ -148,12 +148,12 @@ namespace JP.MercatorVtol
             if(group.Length==0)return true;
             var first=group[0].Key;
             if(flights.Any(j=>Departing(j,hq)&&Nearby(first,j.d))){
-                foreach(var e in group){e.Value.launched=true;e.Value.until=Time.time+180;e.Value.checkAt=Time.time+5;}
+                foreach(var e in group){e.Value.launched=true;e.Value.until=Time.time+RequestTime(180);e.Value.checkAt=Time.time+5;}
                 return true;
             }
             var reason=LaunchCheck(first,out var bases,out var def);
             if(reason=="WAITING FOR AI SLOT"){
-                foreach(var e in group)if(!e.Value.waiting){e.Value.waiting=true;e.Value.until=Time.time+180;}
+                foreach(var e in group)if(!e.Value.waiting){e.Value.waiting=true;e.Value.until=Time.time+RequestTime(180);}
                 return true;
             }
             while(reason==null){
@@ -164,7 +164,7 @@ namespace JP.MercatorVtol
                     if(!field.TrySpawnAircraft(null,def,paint,kit,null,def.aircraftParameters.DefaultFuelLevel).Allowed)continue;
                     departures[hq]=Time.time+180;
                     foreach(var e in group){
-                        e.Value.launched=true;e.Value.until=departures[hq];e.Value.checkAt=Time.time+5;
+                        e.Value.launched=true;e.Value.until=Time.time+RequestTime(180);e.Value.checkAt=Time.time+5;
                         Reply(e.Key,"TANKER LAUNCHED");
                     }
                     Debug.Log("[Mercator] "+def.code+" requested at "+field.name);
