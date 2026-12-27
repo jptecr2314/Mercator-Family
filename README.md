@@ -1,4 +1,4 @@
-# Mercator Family 0.1.5 Beta
+# Mercator Family 0.1.5.1 Beta
 
 **By Jp.T** · Nuclear Option
 
@@ -50,12 +50,12 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 | Plan a tanker orbit | Expand the tactical map. Look for the **TNK** hint next to a side button, choose the model and click **Pick centre**. Select the point and press **Request tanker**. |
 | Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane, Ibis and RAH-72). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow **JOIN LEFT INNER** with a probe or **JOIN BOOM** with a fuel door. |
 | Fly the tanker | Start at 55% for a runway departure. Fly above 500 m AGL. Match the assigned speed below. In **REFUEL**, choose **Available for Refueling**, **Deploy Station**, then **Clear for Contact** when ready. Use **End Service** before receiving fuel yourself. |
-| Find the gunship controls | Select an AC-75 gun and put the target below the left wing. Follow **PORT** on the display. The middle guns stop 16° below horizontal to clear the propellers. |
+| Find the gunship controls | Select an AC-75 gun and put the target below the left wing. Follow **PORT** on the display. Both guns can point straight left. Adjust your orbit if the display shows **Wing limit**. |
 
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.1]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. If a variant is missing, check for older copies of the plugin and other mods that change the cargo bays or weapon mounts.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all six. All aircraft stay registered for saved missions and multiplayer.
 
@@ -77,7 +77,7 @@ Prices cover the airframe only. The original C-75 keeps its in-game price and de
 | KC-75 | $307m | Four jet engines for fast rendezvous. Carry 42 tonnes of extra fuel and use the centre boom or four wing hoses. |
 | KC-75T | $307m | Six engines from the AC-75, each driving two counter-rotating ten-blade scimitar propellers. Same extra fuel, boom, hoses and controls as the jet. |
 | C-75S | $328m | Deliver urgent cargo between runways. Four independently vectored engines add agility and afterburners provide bursts of speed at high fuel cost. |
-| AC-75 | $352m | Circle a target to the left and support ground forces with three side-firing stations, with a choice of 120 mm and 155 mm guns aft. |
+| AC-75 | $352m | Circle a target to the left and support ground forces with two side-firing stations, with a choice of 120 mm and 155 mm guns aft. |
 | C-75V | $374m | Reach landing zones without a runway using twelve lift jets and Auto Hover. Fit the dorsal rack to ferry aircraft. |
 
 ## KC-75 and KC-75T Mercator
@@ -187,30 +187,29 @@ Keep flight assist on for load-sensitive pitch and roll control. The existing al
 
 Use a runway. Each of the six engines drives two counter-rotating rows of ten propeller blades. Leave extra room for takeoff with heavy loads.
 
-The AC-75 has dedicated wing fairings, intake vanes, two rows of ten swept blades per engine, recessed exhausts and three gun ports cut into the port side of the AC-75. All three pivots sit 22.4 cm inside the skin at the same height, approximately 8.5 m apart. Each mount has a recessed bearing, a flexible seal and a removable panel. An empty station restores its original skin. The plugin reads the installed aircraft mesh at runtime and the port cutouts require a graphics device with GPU readback support. The rotary choices spin with the selected gun. The 20, 25 and 30 mm stations use the installed gun meshes. The Tarantula provides the 57 and 76 mm side mounts. The destroyer provides the railgun, and the mobile artillery vehicle provides the barrel and cradle for the 120 and 155 mm guns. An ochre band on the mounting ring identifies the nuclear option.
+The AC-75 has dedicated wing fairings, intake vanes, two rows of ten swept blades per engine, recessed exhausts and two gun ports on the left. The pivots sit 22.4 cm inside the skin at the same height, 18.85 m apart. Each mount has a recessed bearing, a flexible seal and a removable panel. An empty station restores its original skin. The plugin reads the installed aircraft mesh at runtime and the port cutouts require a graphics device with GPU readback support. The rotary choices spin with the selected gun. The 20, 25 and 30 mm stations use the installed gun meshes. The aft station uses the Tarantula side mount as a base. The destroyer provides the railgun, and the mobile artillery vehicle provides the barrel and cradle for the 120 and 155 mm guns. An ochre band on the mounting ring identifies the nuclear option.
 
 The AC-75 uses the installed gun barrels and the original MADGMS 35 mm model. A flexible weather boot joins each receiver to a painted surround on the aircraft. The surround follows the adjacent livery. The centre of the boot follows the gun in elevation and traverse. The two artillery options retain the HLT-MArt cradle. The naval railgun now uses a shorter, deeper profile with its muzzle matched to the barrel tip.
 
-Choose **Gun Bay / Fwd → 35 mm Autocannon** for the single-barrel alternative from the author's AFV8 MADGMS. It uses the game's 35 mm ammunition, firing rate and sounds. The standard 30 mm loadout and earlier gun selections keep their original positions. No additional mod is required.
+Choose **Gun Bay / Fwd → 35 mm Autocannon** for the single-barrel alternative from the author's AFV8 MADGMS. It uses the game's 35 mm ammunition, firing rate and sounds. No additional mod is required.
 
 After resupply the AC-75 now counts the loaded rounds separately from spare magazines. A reload already under way keeps its timer. When a side gun is selected, the AI pilot follows the aircraft’s direction of travel. Turret aiming and manual flight controls stay independent. On short final below 14 m, the AI also raises its aim point if descent is too steep. The normal controls, brakes and damage model remain active. Use normal speed for landings.
 
-The Gun Bay takes the place of the cargo loadout. Select each station separately in the hangar.
+The Gun Bay replaces the cargo loadout. Select each station separately in the hangar. The former middle station and its 57 mm and 76 mm choices have been retired. When loading older AC-75 missions, the plugin skips the middle slot and keeps the other selections.
 
 | Station | Standard | Alternatives |
 | --- | --- | --- |
-| Forward | 30 mm rotary · 900 rounds | 20 mm rotary · 1,500, 25 mm autocannon · 1,000 or 35 mm autocannon · 360 |
-| Middle | 57 mm cannon · 180 rounds | 76 mm guided cannon · 100 |
-| Aft | 120 mm howitzer · 40 rounds | 155 mm railgun · 24, 155 mm guided artillery · 30, 155 mm nuclear artillery · 6, or Empty |
+| Forward | 30 mm rotary · 2,700 rounds | 20 mm rotary · 4,500, 25 mm autocannon · 3,000 or 35 mm autocannon · 1,080 |
+| Aft | 120 mm howitzer · 120 rounds | 155 mm railgun · 72, 155 mm guided artillery · 90, 155 mm nuclear artillery · 18, or Empty |
 | Power | GX-5 module | Empty |
 
-For a different aft gun, open **Gun Bay / Aft** in the loadout menu. The railgun fires directly and recharges in seven seconds. The conventional 155 mm gun takes six seconds to reload. Designate a target for either artillery model. The nuclear choice is marked **155 NUC**. It needs a tactical warhead and mission permission. One warhead supplies six rounds. Select the station yourself and use manual fire. Allow twelve seconds to reload. No preset selects it automatically.
+For a different aft gun, open **Gun Bay / Aft** in the loadout menu. The railgun fires directly and recharges in seven seconds. The conventional 155 mm gun takes six seconds to reload. Designate a target for either artillery model. The nuclear choice is marked **155 NUC**. It requires mission permission. A full load of 18 rounds costs three tactical warheads. Each warhead supplies up to six rounds. Only complete groups of six unused rounds return to stock. Select the station yourself and use manual fire. Allow twelve seconds to reload. No preset selects it automatically.
 
-The PORT indicator shows the selected station, ammunition and aiming cue. Judge the sector against the airframe as it banks. The native firing interlock still checks alignment and obstructions. The three guns now rest below the wing. The 25 mm and 30 mm guns use separate start, sustained and stop sounds.
+The PORT indicator shows the selected station, ammunition and aiming cue. Judge the sector against the airframe as it banks. The native firing interlock still checks alignment and obstructions. Both guns rest level with the airframe. The 30 mm uses the game’s rotary gun pod sound and fires at 3,000 rounds per minute. With 2,700 rounds you have 54 seconds of continuous fire. Use short bursts to conserve ammunition.
 
-The Heavy preset pairs the 20 mm and 76 mm. JAL, JATO and dorsal radar remain optional. The gunship carries 180 flares. The nose camera uses the game's EO/IR system and a dedicated tracking head in place of the laser. This variant has no lift pack or dorsal aircraft carrier.
+The Heavy preset pairs the 35 mm autocannon with the 120 mm howitzer. JAL, JATO and dorsal radar remain optional. The gunship carries 180 flares. The nose camera uses the game's EO/IR system and a dedicated tracking head in place of the laser. This variant has no lift pack or dorsal aircraft carrier.
 
-Choose a gun with the game's weapon selector. In cockpit view, look left and down toward the target. The turrets follow the pilot's view or a designated target. Keep the target within the port arc and wait for alignment before firing. The forward and middle guns need extra depression to clear the propellers. At zero traverse, the forward gun covers 20–52 degrees below horizontal, the middle gun 16–52 degrees and the aft gun 12–52 degrees. The firing cones narrow toward the sides. Other guns can engage automatically when the game's turret auto control is enabled. Leave unwanted gun positions empty to carry just one weapon.
+Choose a gun with the weapon selector. Bank left around the target and keep it abeam. Aim with your view or designate a target. Both barrels can point straight out to the left or depress up to 52° when abeam. The available angle narrows near the wing to clear the propellers and the outer exhaust. Follow the PORT cue and wait for alignment before firing. Other guns can engage automatically when the game's turret auto control is enabled. Leave unwanted gun positions empty to carry just one weapon.
 
 The 120 mm gun reloads one round at a time in about five seconds. Keep the target designated while the guided shell is in flight. The AC-75 and KC-75T use engine-driven propeller audio, with separate cockpit and flyby sounds.
 

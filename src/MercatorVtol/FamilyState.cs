@@ -92,18 +92,17 @@ namespace JP.MercatorVtol
                 if(station==null||!station.HasTurret())continue;
                 if(f.bits==0)f.x=station.Ammo;
                 else if(f.bits==1)f.y=station.Ammo;
-                else if(f.bits==2)f.z=station.Ammo;
                 else return;
                 f.bits++;
             }
             if(f.bits>0)Send(a,f);
         }
         static bool BatteryView(Aircraft a,FamilyFrame f){
-            if(a.definition.jsonKey!=Gunship.Key||a.weaponStations==null||f.bits<1||f.bits>3)return false;
+            if(a.definition.jsonKey!=Gunship.Key||a.weaponStations==null||f.bits<1||f.bits>2)return false;
             int i=0;
             foreach(var station in a.weaponStations){
                 if(station==null||!station.HasTurret())continue;
-                float value=i==0?f.x:i==1?f.y:f.z;
+                float value=i==0?f.x:f.y;
                 if(value<0||value>station.FullAmmo||value!=(int)value)return false;
                 i++;
             }
@@ -111,7 +110,7 @@ namespace JP.MercatorVtol
             i=0;
             foreach(var station in a.weaponStations){
                 if(station==null||!station.HasTurret())continue;
-                int n=(int)(i==0?f.x:i==1?f.y:f.z);
+                int n=(int)(i==0?f.x:f.y);
                 // Bound the adjustment against the actual remote copies, not
                 // against the previous report (no accumulating corrections).
                 int rounds=0;

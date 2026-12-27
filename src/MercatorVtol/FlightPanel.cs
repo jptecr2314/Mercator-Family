@@ -21,7 +21,7 @@ namespace JP.MercatorVtol
             if(st==null || !st.HasTurret() || st.Weapons.Count!=1 || !(st.Weapons[0] is Gun gun) || !gun || !gun.info)return;
             var id=gun.info.name;
             bool nuclear=id==Battery.Nuclear, guided=nuclear || id==Battery.He;
-            string bay=id.Contains("AFT")||id==Battery.Rail?"AFT":id.Contains("MID")?"MID":"FWD";
+            string bay=id.Contains("AFT")||id==Battery.Rail?"AFT":"FWD";
             title=$"PORT   {bay}     {gun.info.shortName}    /    {st.Ammo}";
             caution=nuclear || st.Ammo<=0;
             var target=st.GetStationTarget();
@@ -32,14 +32,14 @@ namespace JP.MercatorVtol
                 var v=transform.InverseTransformDirection(target.transform.position-gun.transform.position);
                 float down=Mathf.Atan2(-v.y,new Vector2(v.x,v.z).magnitude)*Mathf.Rad2Deg;
                 float az=Mathf.Atan2(v.z,-v.x)*Mathf.Rad2Deg;
-                float min=bay=="MID"?16:bay=="FWD"?20:12;
-                float centre=(min+52)*.5f;
-                var axis=Quaternion.Euler(centre,-90,0)*Vector3.forward;
-                hint=Mathf.Abs(az)>26?"Bring target abeam to the left":
-                    down<min?"Target above firing arc":down>52?"Target below firing arc":
-                    Vector3.Angle(axis,v)>52-centre?"Outside port firing cone":
+                var axis=Quaternion.Euler(Gunship.Centre,-90,0)*Vector3.forward;
+                var edge=Quaternion.Euler(0,-90,0)*Gunship.WingLimit(bay=="AFT")*Vector3.forward;
+                hint=Mathf.Abs(az)>Gunship.Traverse?"Bring target abeam to the left":
+                    down<-.01f?"Target above firing arc":down>Gunship.Depression+.01f?"Target below firing arc":
+                    Vector3.Dot(edge,v)<0?"Wing limit    /    Adjust orbit":
+                    Vector3.Angle(axis,v)>Gunship.HalfAngle?"Outside port firing cone":
                     nuclear?"MANUAL   /   Tactical round":$"In sector    {v.magnitude:0} m";
-            }else hint=bay=="MID"?"Left side    16–52° down":bay=="FWD"?"Left side    20–52° down":"Left side    12–52° down";
+            }else hint=$"Left side    0–{Gunship.Depression:0}° down";
         }
         static void Bar(float x,float y,float w,float h,Color color)
         {

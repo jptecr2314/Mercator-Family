@@ -52,12 +52,6 @@ namespace JP.MercatorVtol
                 case 35:
                     kit.Madgms(slide,fit);
                     break;
-                case 57:
-                case 76:
-                    kit.Stock(g,"QuadVTOL1_cannon_barrel",g,z*.054f,new Vector3(.53f,.53f,.77f),false);
-                    kit.Stock(g,"QuadVTOL1_cannon_barrel_recoil",slide,Vector3.zero,
-                        mm==57?new Vector3(.75f,.75f,1.25f):Vector3.one);
-                    break;
                 case 155 when rail:
                     // The naval carriage has its bore 0.51 m above the elevation axis.
                     kit.Stock(Battery.Native("Railgun1").transform,"destroyer1_railgun_barrel",slide,

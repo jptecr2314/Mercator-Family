@@ -32,7 +32,7 @@ namespace JP.MercatorVtol
             if(rotary)
             {
                 Gunship.Set(gun,"spinTransform",sliding);
-                Gunship.Set(gun,"spinRate",mm==20?1520f:1080f);
+                if(mm==20)Gunship.Set(gun,"spinRate",1520f);
             }
             // Firing socket and all muzzle effects move with a reciprocating tube.
             // A rotary fires from one fixed position on its bolt circle.
@@ -50,8 +50,8 @@ namespace JP.MercatorVtol
             }
             var seat=fit.Seat;
             float radius=fit.Radius*1.19f;
-            float bore=mm switch{20=>.187f,25=>.114f,30=>.158f,35=>.192f,57=>.232f,76=>.232f,120=>.221f,_=>.26f};
-            float face=mm switch{20=>.345f,25=>.246f,30=>.294f,35=>.272f,57=>.283f,76=>.283f,120=>.308f,_=>.355f};
+            float bore=mm switch{20=>.187f,25=>.114f,30=>.158f,35=>.192f,120=>.221f,_=>.26f};
+            float face=mm switch{20=>.345f,25=>.246f,30=>.294f,35=>.272f,120=>.308f,_=>.355f};
             var lod=root.gameObject.AddComponent<LODGroup>();
             lod.SetLODs(new[]{new LOD(.035f,Build(true)),new LOD(.003f,Build(false))});
             lod.localReferencePoint=Vector3.forward*(length*.3f);lod.size=length+1;

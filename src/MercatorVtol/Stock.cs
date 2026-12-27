@@ -9,6 +9,7 @@ namespace JP.MercatorVtol
         {
             internal const string Info = Battery.Nuclear;
             internal const int ShellsPerWarhead = 6;
+            internal const int FullTacticalLoad = 3 * ShellsPerWarhead;
             private static readonly AccessTools.FieldRef<WeaponManager, Aircraft> Owner = AccessTools.FieldRefAccess<WeaponManager, Aircraft>("aircraft");
             [ThreadStatic] private static int shellChecks;
             [ThreadStatic] private static int rearming;

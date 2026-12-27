@@ -25,14 +25,14 @@ namespace JP.MercatorVtol
         }
 
         internal PortFit(Transform root, string path, Vector3 datum, double station, float radius,
-            double width, double bottom, double top, bool front=false, bool middle=false)
+            double width, double bottom, double top, bool front=false)
         {
             Part=root.Find(path).GetComponent<AeroPart>();
             var filter=Part.GetComponent<MeshFilter>();
             Skin=NativeMeshCopy.Read(filter.sharedMesh);
             try
             {
-                // Use the three design datums shared with the original housings.
+                // Use the local datum of the cheek or tail boom.
                 // Preserve the mount reference independently of the part transform.
                 // Only the installed mesh supplies the intersection depths.
                 var xyz=Skin.vertices;
@@ -116,7 +116,7 @@ namespace JP.MercatorVtol
                     return contour;
                 }
                 Seat=Outline(width,bottom,top,.154);
-                Line=Outline(width+(front?.078:.34),bottom-(middle?.06:.125),top+.086,.068);
+                Line=Outline(width+(front?.078:.34),bottom-.125,top+.086,.068);
             }
             catch { Dispose(); throw; }
         }
