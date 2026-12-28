@@ -47,3 +47,13 @@ Select Twin 120. Unlink the guns and switch off automatic fire. Select each howi
 - Compare a Patrol departure from a full-length runway with an airborne start using Maximum count. Check the over-weight indication, release 12 PAB-125s, then verify a partial and full reload.
 - In a matching host and client session, join the boom in the B-75 after another aircraft disconnects. Verify fuel credit on the client. Release one store from each Mixed strike station and compare the four ammunition totals on both machines.
 - With four probe receivers, check for four simultaneous flows, rising receiver fuel and a stowed boom. Repeat with players before drawing conclusions about internet sessions.
+
+## Sky Sentry flight checks
+
+- Save, reopen and fly a mixed loadout with 35 mm dorsal, 20 mm side and empty ventral stations. Check two guns of each calibre. In each variant select all three 35 mm pairs and verify 480 rounds per gun and 2,880 total. Check 35 mm single-barrel recoil, individual ammunition use and a partial followed by a full reload.
+
+- Cycle the gear above 45 m. Both belly rings must stay fixed while the guides slide 10 cm and the bearings travel 20 cm. Check the nose wheel doors and runway clearance with the gear down. Verify the lower pair holds fire until fully deployed.
+- Verify all three pairs on the four supported aircraft. Remove one pair at a time, save, reopen and rearm. Check an older loadout and confirm the new positions remain empty.
+- With automatic turret control enabled and gear up, compare opposing aircraft and incoming missiles on separate bearings. Check independent muzzle direction and ammunition consumption. Repeat with gear down and with automatic control disabled.
+- Repeat on both tankers with occupied wing and centre stations. Verify fire inhibition toward the hose, boom and receiver. Repeat with mixed B-75 racks and the AC-75 side guns firing.
+- Confirm host and client see the same six guns, targets, ammunition and damaged mounts.

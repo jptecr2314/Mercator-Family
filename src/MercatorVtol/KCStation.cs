@@ -190,7 +190,7 @@ namespace JP.MercatorVtol
         static string LaunchPlan(Plan plan){
             var hq=plan.hq;var model=plan.model;var center=plan.center;
             var ticket=new Loadout();
-            foreach(var set in model.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets)ticket.mounts.Add(Loadout.Mount.Empty);
+            foreach(var set in model.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets)ticket.mounts.Add(PointDefense.Dispatch(set));
             plan.ticket=ticket;plan.deadline=Time.time+90;plan.state=Phase.Hangar;
             bool launched=false;
             try{

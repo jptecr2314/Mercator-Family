@@ -1,32 +1,27 @@
-# Mercator Family 0.1.5.3 Beta
+# Mercator Family 0.1.5.4 Beta
 
 **By Jp.T** · Nuclear Option 0.35.4
 
-## B-75 Mercator
+## Sky Sentry for the Mercator
 
-- Open C-75 in the hangar and select B-75. Pick a weapon for each of its four internal racks or leave a bay empty.
-- For your first runway departure, choose **Patrol**. It carries 144 PAB-250s and is one of 13 presets.
-- Load PAB-80LR, ALM-C450, AGM-68 and AShM-300 separately or together with Mixed strike.
-- Optional support for Aryx Weaponry Pack 1.1.4 and Stryker Munitions Pack 0.1.4 adds internal missiles and bombs. Enable either or both separately. See the README for bay capacities and credits.
-- Use the usual weapon selector and release controls. The selector groups identical stores.
+The **AC-75, B-75, KC-75 and KC-75T** can now carry six defensive guns. Open **C-75** in the hangar and choose a variant. Use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to equip the top, side and belly pairs separately.
 
-**Heavy runway load.** Start with Patrol and keep the 36 PAB-250s in each forward bay. Fit 468 PAB-125s in each aft bay. Select JATO Rockets on the rear mount and set 15% fuel. This 1,008-bomb load was airborne by 1,340 m on the Boscali North runway in Heartland. Wind and runway conditions can change the distance.
+- **20 mm rotary** carries 1,500 rounds per gun. New presets and dispatched tankers use six of these by default.
+- **35 mm autocannon** carries 480 rounds per gun. You can mix calibres across pairs.
+- **Empty** leaves both mounts in a pair unused. Check the three new slots when loading an older preset.
 
-**Planning a full load?** The 1,656 PAB-125s in **Maximum count** bring the bomber to about 402 t at 15% fuel. The C-75 rating is 370 t. You can still fly overweight. For this preset, use an airborne mission start. It ran out of runway in our 2,416 m takeoff test.
+## In flight
 
-## KC-75 and KC-75T
+Raise the gear and enable automatic turret control. Sky Sentry uses friendly tracks and prioritizes incoming missiles. The guns have firing limits around the refueling equipment and assigned receiver. Keep using countermeasures.
 
-- Read height and fore/aft corrections on the tanker belly during a boom approach. A yellow stripe marks the centreline.
-- The D/U and F/A letters stay backlit while the boom is deployed. The backlight adjusts at dusk and dawn.
-- Check each wing pod for an amber ready ring or a green fuel transfer ring.
-- The lights work with manual approaches and Auto Contact. The host controls the signals in multiplayer.
+The two belly guns retract 20 cm when you lower the gear or fly below 25 m above terrain. Climb above 45 m with the gear up to extend them again. They hold fire until fully extended.
 
-## Getting started
+## Install or update
 
-Install **BepInEx 5.4.23.6 x64** and **Blueprinter 2.2.2** for Nuclear Option 0.35.4. Close the game and install or update Mercator Family in NOMM. For manual installation, merge the BepInEx folder from **Mercator-Family.zip** into your game folder. Keep one copy of the plugin.
+Use **BepInEx 5.4.23.6 x64** and **Blueprinter 2.2.2** on Nuclear Option 0.35.4. Close the game and update Mercator Family in NOMM once the new version appears. For a manual install, merge the BepInEx folder from **Mercator-Family.zip** into the game folder. Keep one copy of the plugin. No Courier or Bastion installation is required.
 
-Choose **C-75** in the hangar. Use **TNK** on the expanded map to assign a tanker orbit, or **REFUEL** on the radial menu to request fuel. **Auto Contact** assists with the final approach.
+The original C-75, C-75V and C-75S keep their existing equipment. For the B-75 preset with 1,656 PAB-125s, use an airborne start. That load ran out of runway on a 2,416 m strip.
 
-Multiplayer remains experimental. Use matching versions and weapon packs on all machines. A local host and client agreed on all four B-75 weapon counts after releases. The client also received fuel by boom. Four simultaneous hoses were checked offline. Internet latency and five human receivers remain untested.
+**Beta testing** covered the hangar in Free Flight and Supremacy, a mixed Mission Editor loadout and belly gun travel in flight. Missile interception under combat conditions and multiplayer operation of the new guns still need testing. Use matching versions on all machines.
 
-Optional receiver support for aircraft by Aryx requires the originals. AI assisted with code, geometry, textures, documentation and testing.
+Developed with AI assistance for code, geometry, textures, documentation and testing.

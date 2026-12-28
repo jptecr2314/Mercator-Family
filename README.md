@@ -1,8 +1,14 @@
-# Mercator Family 0.1.5.3 Beta
+# Mercator Family 0.1.5.4 Beta
 
 **By Jp.T** · Nuclear Option
 
 Open **C-75** at a Mercator base to choose between the original transport and six variants. Choose the **B-75** for internal bomb loads. Land vertically with the **C-75V**, move cargo at speed with the **C-75S**, fly a left-hand orbit in the **AC-75** gunship or refuel your team from the **KC-75** and **KC-75T**.
+
+## Sky Sentry defense
+
+On the AC-75, B-75, KC-75 and KC-75T, use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to select the two upper mounts, two lower side mounts and two belly mounts independently. The belly guns retract 20 cm into fixed external housings with gear down or below 25 m. They deploy above 45 m with gear up. Firing stays locked until fully extended. Each pair accepts two Sky Sentry 20 mm rotary guns (1,500 rounds each), two Sky Sentry 35 mm single-barrel autocannons (480 rounds each), or Empty. Mix calibres by pair. New presets and dispatched tankers keep the 20 mm guns by default. Existing saved loadouts keep their original equipment.
+
+Retract the landing gear and enable automatic turret control. The guns use friendly tracking data and prioritize incoming missiles, nearby missiles and then enemy aircraft. A mount holds fire if the target leaves its sector or the refueling equipment or assigned receiver is in the way. Keep using countermeasures. No Courier installation is needed.
 
 ## Install or update
 
@@ -101,7 +107,7 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.3]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.4]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. If a variant is missing, check for older copies of the plugin and other mods that change the cargo bays or weapon mounts.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all seven. All aircraft stay registered for saved missions and multiplayer.
 

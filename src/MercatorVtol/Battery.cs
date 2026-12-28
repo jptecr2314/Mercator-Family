@@ -69,7 +69,7 @@ namespace JP.MercatorVtol
             {
                 var slots=__instance.Selected;
                 var sets=__0?__0.hardpointSets:null;
-                if(slots==null || slots.Count<5 || slots.Count>7 || sets==null || (sets.Length!=5&&sets.Length!=7) ||
+                if(slots==null || slots.Count<5 || slots.Count>7 || sets==null || (sets.Length!=5&&sets.Length!=7&&sets.Length!=10) ||
                    sets[0]?.name!="Gun Bay / Fwd" || sets[1]?.name!="Gun Bay / Aft" ||
                    !Gunship.Definition || __0.GetComponentInParent<Aircraft>(true)?.definition!=Gunship.Definition)return true;
                 string Key(int i)=>(slots[i] as SavedWeaponMount)?.Key??"";
@@ -95,7 +95,7 @@ namespace JP.MercatorVtol
             var g=Resources.FindObjectsOfTypeAll<Gun>().FirstOrDefault(o=>o && o.info && o.info.name==info && !o.gameObject.scene.IsValid());
             return g?g:Resources.FindObjectsOfTypeAll<Gun>().First(o=>o && o.info && o.info.name==info);
         }
-        static void Copy(Gun src,Gun dst,params string[] names)
+        internal static void Copy(Gun src,Gun dst,params string[] names)
         {
             foreach(string name in names)Gunship.Set(dst,name,AccessTools.Field(typeof(Gun),name).GetValue(src));
         }

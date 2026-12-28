@@ -103,7 +103,7 @@ namespace JP.MercatorVtol
                 if(d.unitPrefab.TryGetComponent<NetworkIdentity>(out var identity))b.Append(':').Append(identity.PrefabHash);
             }
             foreach(var m in Encyclopedia.WeaponLookup.OrderBy(p=>p.Key,StringComparer.Ordinal))
-                if(m.Key.StartsWith("JP_AC75_",StringComparison.Ordinal)||m.Key.StartsWith("JP_B75_",StringComparison.Ordinal))b.Append('/').Append(m.Key).Append(m.Value.ammo);
+                if(m.Key==PointDefense.Key||m.Key==PointDefense.HeavyKey||m.Key.StartsWith("JP_AC75_",StringComparison.Ordinal)||m.Key.StartsWith("JP_B75_",StringComparison.Ordinal))b.Append('/').Append(m.Key).Append(m.Value.ammo);
             using var sha=SHA256.Create();
             return sha.ComputeHash(Encoding.UTF8.GetBytes(b.ToString()));
         }

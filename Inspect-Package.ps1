@@ -32,7 +32,7 @@ try {
         $inputs=@{'AC75.Madgms35'="$PSScriptRoot/paint/Madgms35.json";'BuddyFinish.bin'="$built/work/BuddyFinish.bin"}
         $inputs["Propfan.pcm"]="$built/work/Propfan.pcm"
         foreach ($paint in 'Blade','Cowl','Mantlet','Strut') { $inputs["AC75.$paint"]="$PSScriptRoot/paint/$paint.png" }
-        foreach ($asset in 'DeckFinish.png','BatteryPaint.png','BatteryNormal.png','LowerMounts.bin') { $inputs[$asset]="$PSScriptRoot/paint/$asset" }
+        foreach ($asset in 'DeckFinish.png','BatteryPaint.png','BatteryNormal.png','LowerMounts.bin','Sky20.bin','SkyPaint.png','SkyNormal.png','SkyMask.png','SkyWeather.png') { $inputs[$asset]="$PSScriptRoot/paint/$asset" }
         foreach ($token in $md.ManifestResources) {
             $row=$md.GetManifestResource($token)
             $name=$md.GetString($row.Name)

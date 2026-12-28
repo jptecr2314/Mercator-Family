@@ -1,4 +1,4 @@
-# Building Mercator Family 0.1.5.3 Beta
+# Building Mercator Family 0.1.5.4 Beta
 
 Use Windows with PowerShell 7.2 or later and .NET Framework 4.8. Build into a fresh output folder. The script reads the game and BepInEx files in place and writes only to the output directory.
 
@@ -33,3 +33,6 @@ The expected resources are documented in [Asset provenance](ASSET_PROVENANCE.md)
 When porting to another game version, check the aircraft definitions, the native controls and the Mission Editor save format against that version before updating any pinned hashes. See `TESTING.md` for gameplay checks.
 
 * paint/Madgms35.json supplies the author’s seven 35 mm elevation parts. It is embedded as AC75.Madgms35. The game assets are resolved at runtime.
+
+* SkyPaint.png, SkyNormal.png, SkyMask.png and SkyWeather.png are baked inputs in paint/. To regenerate after an art change, run python tools/sky_finish.py with NumPy, Pillow, SciPy and the Bahnschrift font available. Colour uses sRGB. Normal and packed material data use linear sampling.
+* paint/Sky20.bin contains the bearing, housing, mantlet and rotor of the Jp.T Sky Sentry. The build embeds these four geometry groups directly. No Courier add-on is required.

@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.5.3")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.5.3")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.3")]
+[assembly:System.Reflection.AssemblyVersion("0.1.5.4")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.5.4")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.4")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.5.3")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.5.4")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -27,6 +27,7 @@ namespace JP.MercatorVtol
         {
             instance=this;
             var harmony=new Harmony(Id);
+            PointDefense.Install(harmony);
             FamilyNet.Install(harmony,Config);
             MercatorStock.Install(Config,Logger);
             harmony.Patch(AccessTools.Method(typeof(UnitPart),"Repair"),
@@ -274,6 +275,8 @@ namespace JP.MercatorVtol
                 try { KC75.Register(book,donor,turbo:true); }
                 catch(Exception error){instance.Logger.LogError(error);}
                 try { Bomber.Register(book,donor); }
+                catch(Exception error){instance.Logger.LogError(error);}
+                try { PointDefense.Register(book); }
                 catch(Exception error){instance.Logger.LogError(error);}
                 instance.Logger.LogInfo($"Registered {Label}, {JetBank.Total} lift jets, dry parts {copy.mass:F0} kg.");
             }

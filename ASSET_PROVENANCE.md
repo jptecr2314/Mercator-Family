@@ -4,11 +4,13 @@ This plugin depends on a licensed installation of Nuclear Option. The player sup
 
 ## What ships
 
-The installable archive contains one managed plugin, README.md and meta.json. There is no companion model, UV map, game texture, copied sound bank, Unity asset bundle or exported game library. The plugin has eleven managed resources.
+The installable archive contains one managed plugin, README.md and meta.json. There is no companion model, UV map, game texture, copied sound bank, Unity asset bundle or exported game library. The plugin has sixteen managed resources.
 
 | Resource | Source | Contents |
 | --- | --- | --- |
 | DeckFinish.png, BatteryPaint.png, BatteryNormal.png | [Bay finishes](paint/) | Colour and normal maps for the AC-75 interior and retractable gun assemblies. |
+| SkyPaint.png, SkyNormal.png, SkyMask.png, SkyWeather.png | [Sky Sentry finish](tools/sky_finish.py) | Original optics, cooling vanes, rotary steel and pedestal. The armour reuses the installed aircraft material. A local mask adds panel wear, normal slopes and sheen to a sample of the current roof paint at runtime. No game texture is distributed. The colour, tangent normal and metallic/occlusion/smoothness atlases are mapped by [SkyFinish](src/MercatorVtol/SkyFinish.cs). |
+| Sky20.bin | [Turret geometry](paint/Sky20.bin) | Jp.T Sky Sentry model from the JFD-28 Courier project. Mercator supplies its own collars and materials. The optional [35 mm assembly](src/MercatorVtol/PointDefense35.cs) adapts the Jp.T Courier hexagonal jacket and recoiling tube to the same socket. Both calibres use weapon data and audio from the installed game. |
 | LowerMounts.bin | [Mount geometry](paint/LowerMounts.bin) | Jp.T designed the gun cradles, lifts and barrels. The plugin obtains the native 30 mm and 57 mm weapon mounts from the game at runtime. |
 | AC75.Blade, AC75.Cowl, AC75.Mantlet, AC75.Strut | [Paint generator](tools/finish.py) and [paint inputs](paint/) | Four original PNG textures with procedural wear and panel details. The generator uses the local Bahnschrift font for markings. |
 | AC75.Madgms35 | [Author’s MADGMS export](paint/Madgms35.json) | Seven authored elevation parts from the AFV8 MADGMS 35 mm study. Only the pitch group is included. The original vehicle, base, textures and gameplay components stay outside the resource. |

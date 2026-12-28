@@ -158,7 +158,7 @@ namespace JP.MercatorVtol
             }
             while(reason==null){
                 var kit=new Loadout();
-                foreach(var set in def.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets)kit.mounts.Add(Loadout.Mount.Empty);
+                foreach(var set in def.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets)kit.mounts.Add(PointDefense.Dispatch(set));
                 foreach(var field in bases){
                     var paint=new LiveryKey(def.aircraftParameters.GetRandomLiveryForFaction(hq.faction));
                     if(!field.TrySpawnAircraft(null,def,paint,kit,null,def.aircraftParameters.DefaultFuelLevel).Allowed)continue;

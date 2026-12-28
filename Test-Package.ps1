@@ -18,7 +18,7 @@ try {
         $item = $archive.GetEntry($entry)
         $limit=16MB
         if ($entry -eq $plugin) {
-            foreach ($asset in 'DeckFinish.png','BatteryPaint.png','BatteryNormal.png','LowerMounts.bin') {
+            foreach ($asset in 'DeckFinish.png','BatteryPaint.png','BatteryNormal.png','LowerMounts.bin','Sky20.bin','SkyPaint.png','SkyNormal.png','SkyMask.png','SkyWeather.png') {
                 $limit += (Get-Item -LiteralPath "$PSScriptRoot/paint/$asset").Length
             }
         }
