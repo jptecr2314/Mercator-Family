@@ -79,8 +79,17 @@ namespace JP.MercatorVtol
             l.lastGauge=f.seq;l.gauge=f.x+l.accounted-f.y;l.gaugeAt=Time.unscaledTime;
             l.lead=Resolve(f.other);l.spacing=f.z;l.stamp=Time.time;
             if(l.lead && (!KC75.IsTanker(l.lead.definition) || l.lead.NetworkHQ!=a.NetworkHQ))l.lead=null;
-            l.tipValid=l.lead&&f.bits==1&&f.a.sqrMagnitude<145*145;
+            l.tipValid=l.lead&&(f.bits==1||f.bits==3)&&f.a.sqrMagnitude<145*145;
+            l.waitForTrim=l.tipValid&&f.bits==3;
             l.reportedTip=f.a;
+        }
+        // Bit 1 can only delay a new latch on this receiver's own station.
+        // Clearance, physical contact and pumping still belong to the host.
+        internal static bool WaitingForTrim(Aircraft tanker,Aircraft a){
+            if(a.LocalSim)return KCService.WaitingForTrim(a,tanker);
+            if(!Host||!Online)return false;
+            var l=Track(a);
+            return l.waitForTrim&&l.lead==tanker&&Fresh(a,l);
         }
         // Different native transform clocks put a guest several metres aft.
         // This offset is for the contact solver only, never a Rigidbody correction.
@@ -92,6 +101,14 @@ namespace JP.MercatorVtol
             float separation=Vector3.Dot(receiver.transform.position-tanker.transform.position,axis);
             float error=l.spacing-separation+Vector3.Dot(receiver.rb.linearVelocity-tanker.rb.linearVelocity,axis)*(Time.time-l.stamp);
             return Mathf.Abs(error)<=Mathf.Min(44,tanker.rb.linearVelocity.magnitude*.275f)?axis*error:Vector3.zero;
+        }
+        // A longitudinal jump can invalidate the entire tip correction,
+        // including its small lateral component. An independent fresh gauge
+        // can confirm that the old seat is still nearby during a pump pause.
+        internal static bool NearSeat(Aircraft tanker,Aircraft receiver,Vector3 seat){
+            var l=Track(receiver);
+            return l.tipValid&&l.lead==tanker&&Fresh(receiver,l)&&Time.time-l.stamp<=.16f&&
+                (l.reportedTip-seat).sqrMagnitude<.14f*.14f;
         }
         internal static Vector3 ContactTip(Aircraft tanker,Aircraft receiver,Vector3 tip){
             if(!Online||receiver.LocalSim)return tip;
@@ -130,8 +147,13 @@ namespace JP.MercatorVtol
             }
             return axis*correction;
         }
-        internal static Vector3 PilotPhase(Aircraft d,Aircraft a)=>
-            Client&&a.LocalSim&&KCService.Guiding(a,d)?Phase(d,a,Track(a),false):Vector3.zero;
+        static bool SameLatch(Link l,Aircraft d,Aircraft a)=>l.sampledTanker==d&&l.handoverArm&&
+            l.handoverArm.target==a&&l.handoverArm.HoldingContact;
+        internal static Vector3 PilotPhase(Aircraft d,Aircraft a){
+            if(!Client||!a.LocalSim)return Vector3.zero;
+            var l=Track(a);
+            return KCService.Guiding(a,d)||SameLatch(l,d,a)?Phase(d,a,l,false):Vector3.zero;
+        }
         static void ReportGauge(Aircraft a,Link l){
             if(!Client||!a.LocalSim||!GameManager.IsLocalAircraft(a))return;
             Aircraft closest=null;float best=200*200;
@@ -142,15 +164,18 @@ namespace JP.MercatorVtol
                     if(distance<best){best=distance;closest=d;}
                 }
             }
-            // A manual pilot flies the visible geometry. Never carry an old
-            // Auto Contact correction across takeover, rejoin or tanker changes.
+            // Take Control releases flight inputs immediately. Keep the same
+            // network clock until this seat unlocks, or the gauge can report
+            // a jump of several metres without either aircraft moving.
             bool guided=closest&&KCService.Guiding(a,closest);
-            if(!guided)l.sampledTanker=null;
-            var advance=guided?Phase(closest,a,l,true):Vector3.zero;
+            bool handover=!guided&&closest&&SameLatch(l,closest,a);
+            if(!handover)l.handoverArm=null;
+            if(!guided&&!handover)l.sampledTanker=null;
+            var advance=guided||handover?Phase(closest,a,l,true):Vector3.zero;
             var port=closest?KCPort.Fitted(a):null;
             bool extended=port&&KCPort.Intact(port)&&KCPort.Extended(port);
             Send(a,new FamilyFrame{op=Op.Gauge,seq=++l.serial,other=closest?closest.NetId:0,x=a.GetFuelQuantity(),y=l.applied,
-                bits=extended?1u:0,a=extended?closest.transform.InverseTransformPoint(KCPort.Position(port)+advance):Vector3.zero,
+                bits=!extended?0u:guided&&KCService.WaitingForTrim(a,closest)?3u:1u,a=extended?closest.transform.InverseTransformPoint(KCPort.Position(port)+advance):Vector3.zero,
                 z=closest?Vector3.Dot(a.transform.position-closest.transform.position+advance,closest.rb.linearVelocity.normalized):0});
         }
         static void ServiceSample(Aircraft a,Link l){
@@ -175,7 +200,8 @@ namespace JP.MercatorVtol
                         // remains relative to its rigid pivot.
                         var v=arm.Boom?a.transform.InverseTransformDirection(arm.head.position-arm.outlet.position):
                             a.transform.InverseTransformPoint(arm.head.position);
-                        Send(a,new FamilyFrame{op=Op.Hose,bits=(uint)i|(arm.InBasket?256u:0)|(arm.Flowing?512u:0)|((uint)arm.LampCode<<10),
+                        Send(a,new FamilyFrame{op=Op.Hose,bits=(uint)i|(arm.InBasket?256u:0)|(arm.Flowing?512u:0)|((uint)arm.LampCode<<10)|
+                            (arm.HoldingContact?KCHose.LatchBit:0),
                             seq=++l.serial,other=arm.target?arm.target.NetId:0,x=arm.Live?arm.Travel:0,y=arm.PaidLength,z=arm.SessionKg,
                             w=arm.Delivered,a=v,b=arm.Boom?arm.FinAngles:a.transform.InverseTransformDirection(arm.head.forward)});
                     }

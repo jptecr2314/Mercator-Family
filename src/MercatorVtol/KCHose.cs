@@ -47,7 +47,8 @@ namespace JP.MercatorVtol
         internal bool InBasket=>entered;
         internal Vector2 MeasureTip(Aircraft r,Vector3 tip,out float gap,out float closing,out bool fast){
             var axis=head.forward;
-            var delta=tip-head.position;
+            // Match the local director's time base, including on the tactical page.
+            var delta=tip-head.position+KCService.InstrumentPhase(r,this);
             gap=-Vector3.Dot(delta,axis);
             var relative=r.rb.GetPointVelocity(tip)-owner.rb.GetPointVelocity(outlet.position);
             closing=Vector3.Dot(relative,axis);
@@ -89,7 +90,40 @@ namespace JP.MercatorVtol
                 ribs[i]=child;spokes[i++]=Vector3.ProjectOnPlane(child.localPosition,Vector3.forward).normalized;
             }
         }
+        // Hose frame: station 0..7, basket 8, pump 9, lamps 10..15.
+        // The host may suspend flow while a seated receiver resynchronizes.
+        internal const uint LatchBit=1u<<16;
         float displayLength;
+        Vector3 lastTip;
+        float phaseWait;
+        // The interpolated aircraft and the network gauge can advance on
+        // different ticks. Only bridge an abrupt axial step on an existing
+        // latch, at low relative speed. Never seat or pump on a predicted tip.
+        bool WaitForTip(Aircraft d,ref Vector3 tip,float speed,float dt){
+            if(!connected||target.LocalSim||speed>=1.5f){
+                phaseWait=0;return false;
+            }
+            var previous=d.transform.TransformPoint(lastTip);
+            var step=tip-previous;
+            var axis=d.rb.linearVelocity.normalized;
+            // The gauge is relative to the airframe, interpolation to the
+            // velocity vector. These axes diverge at nonzero angle of attack.
+            float cross=Mathf.Min(Vector3.ProjectOnPlane(step,axis).sqrMagnitude,
+                Vector3.ProjectOnPlane(step,d.transform.forward).sqrMagnitude);
+            float limit=Mathf.Min(3.5f,d.rb.linearVelocity.magnitude*dt*1.15f);
+            if(step.sqrMagnitude>.38f*.38f&&step.sqrMagnitude<=limit*limit&&
+               phaseWait+dt<=.2f&&(cross<.18f*.18f||
+                   cross<.44f*.44f&&cross<step.sqrMagnitude*.1f&&FamilyNet.NearSeat(d,target,lastTip))){
+                phaseWait+=dt;
+                tip=previous;
+                return true;
+            }
+            phaseWait=0;return false;
+        }
+        void PausePump(){
+            if(Flowing)band.sharedMaterial=BuddyVisual.Lamp(false);
+            Flowing=false;tick=FlowRate=0;
+        }
         internal void Display(Aircraft donor,Aircraft partner,FamilyFrame f){
             if(!Live||f.x<=0){Stow();return;}
             Travel=f.x;
@@ -105,10 +139,11 @@ namespace JP.MercatorVtol
             if(target&&!probe)probe=KCPort.Find(target);
             if(probe)KCPort.Set(probe,true);
             SessionKg=f.z;Delivered=f.w;entered=(f.bits&256)!=0;
-            Flowing=connected=(f.bits&512)!=0 && partner && probe;
+            connected=(f.bits&(LatchBit|512u))!=0 && partner && probe;
+            Flowing=connected&&(f.bits&512u)!=0;
             band.sharedMaterial=BuddyVisual.Lamp(Flowing);
             var root=outlet.position;
-            var end=Flowing?ProbeTip:Boom?root+donor.transform.TransformDirection(f.a):donor.transform.TransformPoint(f.a);
+            var end=connected?ProbeTip:Boom?root+donor.transform.TransformDirection(f.a):donor.transform.TransformPoint(f.a);
             if(Boom){
                 PoseBoom(transform.InverseTransformDirection(end-root));
                 SetFins(f.b.x,f.b.y);
@@ -140,7 +175,7 @@ namespace JP.MercatorVtol
                 retry=Time.time+1.5f;
             }
             probe=null;target=null;settle=tick=valveTime=FlowRate=0;
-            entered=behind=connected=false;
+            entered=behind=connected=false;phaseWait=0;
             alignmentLoss=resumeTime=0;correctingSkew=false;remoteAdvance=Vector3.zero;
             if(Flowing && band)band.sharedMaterial=BuddyVisual.Lamp(false);
             Flowing=false;
@@ -182,10 +217,12 @@ namespace JP.MercatorVtol
             bool resync=false;
             if(target){
                 var tip=FamilyNet.ContactTip(donor,target,ProbeTip);
+                float speed=(target.rb.GetPointVelocity(ProbeTip)-velocity).magnitude;
+                resync=WaitForTip(donor,ref tip,speed,dt);
+                if(!resync)lastTip=axis.InverseTransformPoint(tip);
                 var delta=tip-end;
                 float depth=Vector3.Dot(delta,forward);
                 float radial=(delta-forward*depth).magnitude;
-                float speed=(target.rb.GetPointVelocity(ProbeTip)-velocity).magnitude;
                 bool aligned=Vector3.Dot(KCPort.Direction(probe),forward)>.73f;
                 aim=tip-origin+forward*BuddyCable.Head;
                 bool approaching=depth<0 && depth>=-65 && radial<=10;
@@ -203,7 +240,7 @@ namespace JP.MercatorVtol
                     // missed the opening cannot attach from the side or the front.
                     if(entered && radial>.115f+.55f*Mathf.Clamp(-depth,0,.56f))entered=false;
                     bool seated=entered && radial<.065f && depth>=-.075f && depth<=.115f;
-                    settle=seated?settle+dt:0;
+                    settle=seated&&!FamilyNet.WaitingForTrim(donor,target)?settle+dt:0;
                     if(settle>=.1f)connected=true;
                 }
                 // A remote sample can advance several physics steps at once.
@@ -213,7 +250,7 @@ namespace JP.MercatorVtol
                    aim.magnitude<=reach+.32f&&aim.magnitude>=reach-4.2f){
                     var excess=forward*(depth-Mathf.Clamp(depth,-4f*dt,3f*dt));
                     aim-=excess;delta-=excess;
-                    resync=excess.sqrMagnitude>.10f*.10f;
+                    resync|=excess.sqrMagnitude>.10f*.10f;
                 }
                 if(connected && (!Extended || !aligned || speed>5 || aim.magnitude>reach+.32f ||
                    aim.magnitude<reach-4.2f || Vector3.Dot(aim.normalized,-airflow.normalized)<.88f ||
@@ -235,7 +272,7 @@ namespace JP.MercatorVtol
                 var tangent=(cable.P[N-1]-cable.P[N]).normalized;
                 var residual=cable.Pull*(tangent-airflow.normalized);
                 if(target.LocalSim)target.rb.AddForceAtPosition(Vector3.ClampMagnitude(residual,320f),ProbeTip);
-                if(resync){tick=FlowRate=0;}
+                if(resync)PausePump();
                 else tick+=dt;
                 if(tick>=.1f){
                     float sent=system.Pump(target,MeterHose(tick));

@@ -66,6 +66,7 @@ namespace JP.MercatorVtol
                         w.owner=a;w.sub=w.center=false;w.primeUntil=0;
                         var page2=src.ToList();
                         page2.Insert(back,w.Item(KCService.AutoOption(a),src[back]));
+                        if(!KCService.ContactOn(a))page2.Insert(back+1,w.Item(Command.SemiAutoContact,src[back]));
                         __state=src;Actions(__instance)=page2.ToArray();
                         return;
                     }
@@ -129,7 +130,7 @@ namespace JP.MercatorVtol
             return false;
         }
         static readonly string[] Names={"REFUEL\nHOLD 0.4 s","Request Refueling","Cancel Request","Extend Probe","Retract Probe","Disconnect",
-            "Available for Refueling","End Service","Deploy Station","Stow Stations","Clear for Contact","Breakaway","Back","Auto Contact","Take Control","Target Orbit"};
+            "Available for Refueling","End Service","Deploy Station","Stow Stations","Clear for Contact","Breakaway","Back","Auto Contact","Take Control","Target Orbit","Semi-Auto Contact"};
         RadialMenuAction Item(Command c,RadialMenuAction model){
             bool dorsal=JP.MercatorVtol.Receiver.FleetReceiver.Dorsal(owner);
             string label=dorsal&&c==Command.Extend?"Open Fuel Door":dorsal&&c==Command.Retract?"Close Fuel Door":Names[(int)c];
@@ -168,6 +169,9 @@ namespace JP.MercatorVtol
                 case Command.AutoContact:
                     Line(48,78,48,19);Line(14,40,48,57);Line(48,57,82,40);
                     Line(34,19,62,19);Line(64,74,72,82);Line(72,82,80,74);break;
+                case Command.SemiAutoContact:
+                    Line(40,78,40,19);Line(9,40,40,57);Line(40,57,67,40);
+                    Line(26,19,54,19);Line(78,25,78,73);Line(69,54,87,54);break;
                 case Command.TakeControl:
                     Line(16,62,16,43);Line(16,43,48,31);Line(48,31,80,43);Line(80,43,80,62);
                     Line(48,31,48,16);Line(34,16,62,16);break;

@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.5.4")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.5.4")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.4")]
+[assembly:System.Reflection.AssemblyVersion("0.1.5.5")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.5.5")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.5")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.5.4")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.5.5")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -145,9 +145,9 @@ namespace JP.MercatorVtol
             __state=___controlInputs.customAxis1;
         }
 
-        static void RestoreReverse(Pilot ___pilot,ControlInputs ___controlInputs,float? __state)
+        static void RestoreReverse(Pilot ___pilot,ControlInputs ___controlInputs,float? __state,ref float ___simulatedThrottle,bool ___collective)
         {
-            KCService.AutoThrottle(___pilot,___controlInputs);
+            KCService.AutoThrottle(___pilot,___controlInputs,ref ___simulatedThrottle,___collective);
             if(__state.HasValue)___controlInputs.customAxis1=__state.Value;
         }
 

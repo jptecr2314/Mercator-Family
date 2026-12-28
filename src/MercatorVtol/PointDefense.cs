@@ -17,6 +17,8 @@ namespace JP.MercatorVtol
     {
         internal const string Key="JP_C75_SKY20";
         internal const string HeavyKey="JP_C75_SKY35";
+        // Same overlap at the horizon as the JFD-28 and BG-280. Hull checks still apply.
+        const float HorizonOverlap=6f;
         const int Rounds=1500,HeavyRounds=480;
         static WeaponMount heavyMount;
         static WeaponMount mount;
@@ -103,7 +105,7 @@ namespace JP.MercatorVtol
             info.description=heavy
                 ?"Two single-barrel 35 mm autocannons with 480 rounds each. Incoming missiles take priority over aircraft."
                 :"Twin automatic 20 mm mounts. Incoming missiles have priority over hostile aircraft.";
-            Battery.Copy(native,gun,"fireRate","bulletSpread","bulletSelfDestruct","tracerColor","tracerRatio","tracerSize",
+            Battery.Copy(native,gun,"proximityTimer","fireRate","bulletSpread","bulletSelfDestruct","tracerColor","tracerRatio","tracerSize",
                 "impactEffectGround","impactEffectArmor","impactEffectConcrete","impactEffectWater","selfDestructEffect",
                 "fireSounds","fireStart","fireSustained","fireEnd","pitch","pitchVariation","modifyPitch","startPitchMultiplier","pitchClimbRate","volume");
             Set(gun,"guidedProjectile",null);Set(gun,"startLoaded",true);
@@ -116,13 +118,17 @@ namespace JP.MercatorVtol
             Set(turret,"firesWithoutAiming",false);
             var mode=AccessTools.Field(typeof(Turret),"targetAcquisitionMode");
             mode.SetValue(turret,Enum.ToObject(mode.FieldType,3));
-            Set(turret,"targetAssessmentInterval",.25f);Set(turret,"onlyDefensive",false);
+            // Use the game's own aim solver without the donor turret's sweeping burst.
+            var solver=(AimSolver)AccessTools.Field(typeof(Turret),"aimSolver").GetValue(turret);
+            Set(solver,"rakeAmount",0f);
+            Set(solver,"simulationInterval",.12f);
+            Set(turret,"targetAssessmentInterval",.15f);Set(turret,"onlyDefensive",false);
             Set(turret,"traverseRate",105f);Set(turret,"traverseRange",360f);
-            Set(turret,"elevationRate",85f);Set(turret,"minElevation",.5f);Set(turret,"maxElevation",87f);
+            Set(turret,"elevationRate",85f);Set(turret,"minElevation",-HorizonOverlap);Set(turret,"maxElevation",87f);
             var arc=new GameObject("Outboard sector").transform;
             arc.SetParent(frame,false);arc.localRotation=Quaternion.LookRotation(Vector3.up,Vector3.forward);
             var cone=new FiringCone();
-            Set(cone,"transform",arc);Set(cone,"coneAngle",89.5f);
+            Set(cone,"transform",arc);Set(cone,"coneAngle",90f+HorizonOverlap);
             Set(turret,"firingCones",new[]{cone});Set(turret,"aimSafetyWeapon",gun);
             foreach(var station in (WeaponStation[])AccessTools.Field(typeof(Turret),"weaponStations").GetValue(turret))
                 station.WeaponInfo=info;

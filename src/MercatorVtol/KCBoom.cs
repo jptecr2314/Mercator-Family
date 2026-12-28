@@ -307,7 +307,7 @@ namespace JP.MercatorVtol
             if(!Boom){
                 // Presentation between snapshots follows the actual local tip.
                 // Never move an aircraft, or feed this back into host physics.
-                if(FamilyNet.Client&&Flowing&&target&&probe&&head&&line!=null&&Extended){
+                if(FamilyNet.Client&&connected&&target&&probe&&head&&line!=null&&Extended){
                     head.position=ProbeTip;
                     DrawRemote(outlet.position,ProbeTip,head.forward,transform.up);
                 }
@@ -322,17 +322,17 @@ namespace JP.MercatorVtol
                 if(connected&&Flowing)resumeTime=.15f;
                 return;
             }
-            if(!PresentBoom()&&Flowing&&FamilyNet.Client&&target.LocalSim&&Extended){
-                // A local breakaway may precede the next service packet. The
-                // host still owns fuel accounting and decides the disconnect.
-                Flowing=connected=false;
-                indicator.sharedMaterial=BuddyVisual.Lamp(false);
-            }
+            // Interpolated geometry can miss the collar between two good
+            // packets. Rendering may change the lamp, never release the pilot
+            // or change the station state received from the host.
+            bool shown=PresentBoom();
+            if(FamilyNet.Client&&target.LocalSim&&Extended&&Flowing)
+                indicator.sharedMaterial=BuddyVisual.Lamp(shown);
         }
         float alignmentLoss,resumeTime;
         Vector3 lastSeat;
         bool correctingSkew;
-        internal bool HoldingContact=>Flowing||(Boom&&connected);
+        internal bool HoldingContact=>connected;
         void StepBoom(KCTransfer system,float travel){
             float dt=Time.fixedDeltaTime;
             if(!target||travel<1||!system.Eligible(target)||!KCPort.Intact(probe))Drop();
@@ -350,7 +350,8 @@ namespace JP.MercatorVtol
                 bool aligned=Vector3.Dot(target.transform.up,transform.up)>.92f &&
                     Vector3.Dot(axis,-transform.TransformDirection(relative.normalized))>.31f;
                 track=Extended&&aligned&&length>=12&&length<=reach&&pitch>=19&&pitch<=46&&
-                    Mathf.Abs(relative.x)<=.23f*length&&speed<(connected?5:3);
+                    Mathf.Abs(relative.x)<=.23f*length&&speed<(connected?5:3)&&
+                    (connected||!FamilyNet.WaitingForTrim(system.plane,target));
                 if(track)aim=relative;
                 if(length>34||relative.z>-6||Mathf.Abs(relative.x)>13||(connected&&!track)){Drop();track=false;aim=idle;}
                 else if(!connected){
@@ -398,8 +399,7 @@ namespace JP.MercatorVtol
                 var delta=aim-lastSeat;
                 if(alignmentLoss==0)correctingSkew=slowRemote&&Mathf.Abs(delta.z)>.25f;
                 correctingSkew&=slowRemote && delta.x*delta.x+delta.y*delta.y<.25f*.25f;
-                if(Flowing)band.sharedMaterial=BuddyVisual.Lamp(false);
-                Flowing=false;tick=0;
+                PausePump();
                 alignmentLoss+=dt;
                 // At 160 m/s a one-step timing error is 2.67 m at 60 Hz.
                 // Allow a short resync only for slow, axial, in-envelope network jumps.

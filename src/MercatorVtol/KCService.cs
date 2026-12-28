@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace JP.MercatorVtol
 {
-    internal enum Command { Refuel, Request, Cancel, Extend, Retract, Disconnect, Offer, StandDown, Deploy, Reel, Clear, Breakaway, Back, AutoContact, TakeControl, Orbit }
+    internal enum Command { Refuel, Request, Cancel, Extend, Retract, Disconnect, Offer, StandDown, Deploy, Reel, Clear, Breakaway, Back, AutoContact, TakeControl, Orbit, SemiAutoContact }
     internal static partial class KCService
     {
         static readonly List<Flight> flights=new List<Flight>();
@@ -205,10 +205,11 @@ namespace JP.MercatorVtol
             if(Receiver(a)){
                 bool busy=Reserved(a);
                 var h=Physical(a,out _);
-                yield return busy?(h&&h.Flowing?Command.Disconnect:Command.Cancel):Command.Request;
+                yield return busy?(h&&h.HoldingContact?Command.Disconnect:Command.Cancel):Command.Request;
                 yield return AutoOption(a);
+                if(!AutoOn(a))yield return Command.SemiAutoContact;
                 if(KC75.IsTanker(a.definition)&&!busy&&!KCPort.Requested(KCPort.Fitted(a)))yield return Command.Offer;
-                if(!h||!h.Flowing)yield return KCPort.Requested(KCPort.Fitted(a))?Command.Retract:Command.Extend;
+                if(!h||!h.HoldingContact)yield return KCPort.Requested(KCPort.Fitted(a))?Command.Retract:Command.Extend;
             }else if(a&&a.TryGetComponent<KCTransfer>(out var unit)){
                 yield return unit.Offering?Command.StandDown:Command.Offer;
                 if(!unit.Offering&&!unit.Paused)yield return Command.StandDown;
@@ -222,10 +223,10 @@ namespace JP.MercatorVtol
         }
         internal static void Execute(Aircraft a,Command cmd,Aircraft assigned){
             if(Time.timeScale<=0 || !(LocalPilot(a)||FamilyNet.RemotePilot(a)))return;
-            if(cmd==Command.AutoContact||cmd==Command.TakeControl){
+            if(cmd==Command.AutoContact||cmd==Command.SemiAutoContact||cmd==Command.TakeControl){
                 if(LocalPilot(a)&&Receiver(a)){
                     if(cmd==Command.TakeControl)ReleaseAuto(a);
-                    else ArmAuto(a);
+                    else ArmAuto(a,cmd==Command.SemiAutoContact);
                 }
                 return;
             }
@@ -321,8 +322,8 @@ namespace JP.MercatorVtol
             if(!LocalPilot(a))return null;
             if(!AutoOn(a))return ManualReadout(a);
             if(contact.active)return contact.Status();
-            if(contact.cue!=null)return "AUTO ARMED   /   KC-75\n"+contact.cue;
-            return "AUTO ARMED   /   "+(ManualReadout(a)??"WAIT FOR KC-75");
+            if(contact.cue!=null)return contact.Mode+" ARMED   /   KC-75\n"+contact.cue;
+            return contact.Mode+" ARMED   /   "+(ManualReadout(a)??"WAIT FOR KC-75");
         }
         static string ManualReadout(Aircraft a){
             if(Time.unscaledTime>mapAt && GameManager.playerInput!=null){

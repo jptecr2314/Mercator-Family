@@ -78,12 +78,13 @@ namespace JP.MercatorVtol
             }
             int index=Array.IndexOf(unit.arms,arm);
             if(index<0||index>=Stations.Length)return KCBridge.HudText(plane);
-            string role=tanker?"TX":KCService.AutoOption(plane)==Command.TakeControl?"AUTO":"RX";
+            string role=tanker?"TX":KCService.ReceiverMode(plane);
             var error=arm.MeasureTip(receiver,arm.ProbeTip,out float gap,out float closing,out bool fast);
             if(measured!=arm||partner!=receiver){
                 measured=arm;partner=receiver;correction=-error;
             }
             string station=role+"  "+Stations[index];
+            if(arm.HoldingContact&&!arm.Flowing)return $"{station}  HOLD\n+{arm.SessionKg:0} KG";
             if(arm.Flowing){
                 // A pump slice has its own simulated duration. HUD frame timing
                 // and network snapshots cannot provide an instantaneous rate.
@@ -96,7 +97,7 @@ namespace JP.MercatorVtol
             string lateral=Move(correction.x,"LEFT","RIGHT"),vertical=Move(correction.y,"DOWN","UP");
             string aim=(lateral+"  "+vertical).Trim();
             bool overshot=!arm.Boom&&gap<-.16f;
-            string cue=overshot?"FALL BACK":fast?"MATCH SPEED":aim.Length!=0?aim:arm.Boom||arm.InBasket?"HOLD STEADY":"CLOSE SLOWLY";
+            string cue=KCService.TrimCue(plane)??(overshot?"FALL BACK":fast?"MATCH SPEED":aim.Length!=0?aim:arm.Boom||arm.InBasket?"HOLD STEADY":"CLOSE SLOWLY");
             string separator=station.Length+cue.Length>22?"\n":"  ";
             return $"{station}{separator}{cue}\nGAP {gap:0.0} M  {RefuelSpeed.Relative(closing)}";
         }

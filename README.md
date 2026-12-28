@@ -1,4 +1,4 @@
-# Mercator Family 0.1.5.4 Beta
+# Mercator Family 0.1.5.5 Beta
 
 **By Jp.T** · Nuclear Option
 
@@ -8,7 +8,7 @@ Open **C-75** at a Mercator base to choose between the original transport and si
 
 On the AC-75, B-75, KC-75 and KC-75T, use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to select the two upper mounts, two lower side mounts and two belly mounts independently. The belly guns retract 20 cm into fixed external housings with gear down or below 25 m. They deploy above 45 m with gear up. Firing stays locked until fully extended. Each pair accepts two Sky Sentry 20 mm rotary guns (1,500 rounds each), two Sky Sentry 35 mm single-barrel autocannons (480 rounds each), or Empty. Mix calibres by pair. New presets and dispatched tankers keep the 20 mm guns by default. Existing saved loadouts keep their original equipment.
 
-Retract the landing gear and enable automatic turret control. The guns use friendly tracking data and prioritize incoming missiles, nearby missiles and then enemy aircraft. A mount holds fire if the target leaves its sector or the refueling equipment or assigned receiver is in the way. Keep using countermeasures. No Courier installation is needed.
+Retract the landing gear and enable automatic turret control. If CIWS is your only station, clear your target list for automatic defense. Designate a target for manual control, or switch turrets to **Hold fire** to aim freely. With several stations, select a different station for automatic defense or select a CIWS group to control that calibre. Designate a target and hold fire for assisted aim, or slew the guns yourself. The guns use friendly tracking data and prioritize incoming missiles, nearby missiles and then enemy aircraft. When you designate a missile, each gun aims from its own muzzle. Once aligned, it fires a tighter group. The 20 mm uses the native CIWS proximity setting. The mounts share incoming threats across available guns and overlap near the horizon. A mount holds fire if the target leaves its sector or the refueling equipment or assigned receiver is in the way. Keep using countermeasures. No Courier installation is needed.
 
 ## Install or update
 
@@ -107,7 +107,7 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.4]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.5]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. If a variant is missing, check for older copies of the plugin and other mods that change the cargo bays or weapon mounts.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all seven. All aircraft stay registered for saved missions and multiplayer.
 
@@ -216,7 +216,15 @@ After clearance, the assist can engage within 300 m, with less than 65 m lateral
 
 In single-player, you can pause while connected to the boom. Fuel transfer stops during the pause and resumes if the receiver remains inside the contact envelope.
 
-Use **REFUEL → Take Control** to resume manual flight with the request intact. A firm stick or rudder input or the brake also overrides active guidance. Use **Cancel Request** or **Disconnect** to end the operation. On handover the game resumes your manual throttle setting. Be ready to fly when the tanker breaks away, contact is lost, or transfer ends.
+Use **REFUEL → Take Control** to resume manual flight with the request intact. A firm stick or rudder input or the brake also overrides active guidance. Use **Cancel Request** or **Disconnect** to end the operation. On handover, power starts at the last assisted setting. Release a held throttle key before commanding power again. Be ready to fly when the tanker breaks away, contact is lost, or transfer ends.
+
+### Semi-Auto Contact
+
+Choose **REFUEL → Semi-Auto Contact** for the same rendezvous and automatic alignment with pilot control of the last few metres. **Auto Contact** still closes the gap on its own. **Request Refueling** leaves you in full manual control.
+
+1. Join with the same speed and heading as the tanker. Wait for **SEMI / FINAL** and **THR + / -**. The assist holds short of the basket or below and behind the boom.
+2. Use your normal throttle controls. Hold increase to close, decrease to back away. With an axis, move the lever either side of its position at the start of final approach. Release the key or return to that position to hold the new spacing. The assist limits the adjustment and waits for alignment before moving in.
+3. Keep closing until **HOLD** appears. Allow the probe to seat or the door to rise under the boom. Once connected, formation hold takes over. A brief **HOLD** during network resynchronization means the connection is retained while the pump pauses. Wait for flow and the kilogram count to resume. Use **Take Control** to fly manually or **Disconnect** to end refuelling.
 
 ### Fly the KC-75
 

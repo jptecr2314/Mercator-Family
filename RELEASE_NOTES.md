@@ -1,27 +1,14 @@
-# Mercator Family 0.1.5.4 Beta
+# Mercator Family 0.1.5.5 Beta
 
-**By Jp.T** · Nuclear Option 0.35.4
+- The receiver’s REFUEL wheel now offers **Semi-Auto Contact** alongside **Auto Contact**. Follow the **THR + / -** cue and use your throttle to ease forward or back while the assist holds alignment.
+- Both modes hand back the current power setting. On clients the approach instruments use the same range correction as the assist.
+- Multiplayer receivers keep formation during brief refuelling pauses while the host still holds the connection. The boom assist holds the position where the door actually connected. Taking control while connected keeps the station’s network timing until separation. Semi-Auto remembers your throttle reference while realigning with a moving basket.
+- Sky Sentry now follows incoming missiles tracked by the faction even when the general target score is zero.
+- The mounts share simultaneous threats and cover the horizon using the same sector overlap as the Courier and Bastion. No extra aircraft packs are required.
+- The 20 mm rotary gun now inherits the proximity setting from the game’s CIWS gun, as on Courier and Bastion. The native sight no longer sweeps across the target and resets its motion estimate when the designated contact changes.
+- Each turret aims from its own muzzle. Manually designated missiles get a 30% tighter spread once the turret is on target. The host confirms remaining CIWS ammunition after a burst on game 0.35.4.
+- If CIWS is your only station, enable automatic turret control and clear your targets. Otherwise select a different station for automatic defense. For manual fire, select CIWS or CIWS 35, designate the target and hold fire.
 
-## Sky Sentry for the Mercator
+Use matching versions in multiplayer. Multiplayer checks use two local game instances. Internet play and dedicated servers remain unverified.
 
-The **AC-75, B-75, KC-75 and KC-75T** can now carry six defensive guns. Open **C-75** in the hangar and choose a variant. Use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to equip the top, side and belly pairs separately.
-
-- **20 mm rotary** carries 1,500 rounds per gun. New presets and dispatched tankers use six of these by default.
-- **35 mm autocannon** carries 480 rounds per gun. You can mix calibres across pairs.
-- **Empty** leaves both mounts in a pair unused. Check the three new slots when loading an older preset.
-
-## In flight
-
-Raise the gear and enable automatic turret control. Sky Sentry uses friendly tracks and prioritizes incoming missiles. The guns have firing limits around the refueling equipment and assigned receiver. Keep using countermeasures.
-
-The two belly guns retract 20 cm when you lower the gear or fly below 25 m above terrain. Climb above 45 m with the gear up to extend them again. They hold fire until fully extended.
-
-## Install or update
-
-Use **BepInEx 5.4.23.6 x64** and **Blueprinter 2.2.2** on Nuclear Option 0.35.4. Close the game and update Mercator Family in NOMM once the new version appears. For a manual install, merge the BepInEx folder from **Mercator-Family.zip** into the game folder. Keep one copy of the plugin. No Courier or Bastion installation is required.
-
-The original C-75, C-75V and C-75S keep their existing equipment. For the B-75 preset with 1,656 PAB-125s, use an airborne start. That load ran out of runway on a 2,416 m strip.
-
-**Beta testing** covered the hangar in Free Flight and Supremacy, a mixed Mission Editor loadout and belly gun travel in flight. Missile interception under combat conditions and multiplayer operation of the new guns still need testing. Use matching versions on all machines.
-
-Developed with AI assistance for code, geometry, textures, documentation and testing.
+Jp.T · Developed with AI assistance.

@@ -20,11 +20,12 @@ namespace JP.MercatorVtol
             internal float orbitAt,orbitOrderAt;
             internal float gauge,accounted,applied,gaugeAt=-10,spacing,stamp,serviceAt;
             internal Aircraft lead,assignment,sampledTanker;
+            internal KCHose handoverArm;
             internal Vector3 separation,relativeSpeed;
             internal float sampledAt;
             internal uint lastGauge;
             internal Vector3 reportedTip;
-            internal bool tipValid;
+            internal bool tipValid,waitForTrim;
             internal int selection,armIndex;
             internal float assistTime=105;
             internal bool reserved,queued,clear,probe,awaiting,launched,waitingSlot;
@@ -171,7 +172,7 @@ namespace JP.MercatorVtol
         static void Intent(Aircraft a,FamilyFrame f){
             var l=Track(a);
             if(l.controller!=a.Player.Owner){
-                l.controller=a.Player.Owner;l.lastPose=l.lastGauge=0;l.tipValid=false;l.gaugeAt=-10;l.accounted=0;l.applied=0;
+                l.controller=a.Player.Owner;l.lastPose=l.lastGauge=0;l.tipValid=l.waitForTrim=false;l.gaugeAt=-10;l.accounted=0;l.applied=0;
             }
             if(f.op==Op.Lift||f.op==Op.Vector||f.op==Op.Battery){
                 if(Time.time<l.packetAt)return;
