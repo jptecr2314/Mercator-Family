@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.5.2")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.5.2")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.2")]
+[assembly:System.Reflection.AssemblyVersion("0.1.5.3")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.5.3")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.3")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.5.2")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.5.3")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -68,7 +68,7 @@ namespace JP.MercatorVtol
             if(__0 || __instance.gearState!=LandingGear.GearState.LockedExtended
                 || __instance.radarAlt>=12f || !__instance.definition)return true;
             var d=__instance.definition;
-            if(d!=variant && d!=Gunship.Definition && d!=C75S.Definition && !KC75.IsTanker(d))return true;
+            if(d!=variant && d!=Gunship.Definition && d!=C75S.Definition && d!=Bomber.Definition && !KC75.IsTanker(d))return true;
             var pilots=__instance.pilots;
             if(pilots==null || pilots.Length==0 || pilots[0]==null || pilots[0].playerControlled)return true;
             return !(pilots[0].currentState is AIPilotLandingState);
@@ -185,13 +185,13 @@ namespace JP.MercatorVtol
             GameManager.gameState==GameState.Editor;
 
         static bool Family(UnitDefinition d) => d && (d==variant || d==Gunship.Definition ||
-            d==C75S.Definition || KC75.IsTanker(d));
+            d==C75S.Definition || d==Bomber.Definition || KC75.IsTanker(d));
 
         static void OfferVariants(ref AircraftDefinition[] __result)
         {
             if(!LocalSession || !variant || __result==null || !__result.Contains(donor))return;
             var list=__result;
-            var extra=new[]{variant,Gunship.Definition,C75S.Definition,KC75.Definition,KC75.TurboDefinition}
+            var extra=new[]{variant,Gunship.Definition,C75S.Definition,KC75.Definition,KC75.TurboDefinition,Bomber.Definition}
                 .Where(d=>d && !list.Contains(d)).ToArray();
             if(extra.Length>0)__result=list.Concat(extra).ToArray();
         }
@@ -272,6 +272,8 @@ namespace JP.MercatorVtol
                 try { KC75.Register(book,donor); }
                 catch(Exception error){instance.Logger.LogError(error);}
                 try { KC75.Register(book,donor,turbo:true); }
+                catch(Exception error){instance.Logger.LogError(error);}
+                try { Bomber.Register(book,donor); }
                 catch(Exception error){instance.Logger.LogError(error);}
                 instance.Logger.LogInfo($"Registered {Label}, {JetBank.Total} lift jets, dry parts {copy.mass:F0} kg.");
             }

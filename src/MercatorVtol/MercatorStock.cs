@@ -13,7 +13,7 @@ namespace JP.MercatorVtol
     // The native per-definition counts remain the sole saved and replicated data.
     internal static class MercatorStock
     {
-        internal static readonly string[] Keys = { "CargoJet1", Mercator.Key, Gunship.Key, C75S.Key, KC75.Key, KC75.TurboKey };
+        internal static readonly string[] Keys = { "CargoJet1", Mercator.Key, Gunship.Key, C75S.Key, KC75.Key, KC75.TurboKey, Bomber.Key };
         internal static bool Shared { get; private set; }
         internal static bool Enabled => Shared && Mercator.LocalSession;
         static bool Family(UnitDefinition d) => d is AircraftDefinition && d && Array.IndexOf(Keys,d.jsonKey)>=0;
@@ -22,7 +22,7 @@ namespace JP.MercatorVtol
         internal static void Install(ConfigFile config,ManualLogSource log)
         {
             bool share=config.Bind("Inventory","Shared airframe stock",true,
-                "Pool faction C-75, C-75V, AC-75, C-75S, KC-75 and KC-75T stock. Purchases and reservations stay model-specific. Match this setting on all peers and restart.").Value;
+                "Pool faction C-75, C-75V, AC-75, C-75S, B-75, KC-75 and KC-75T stock. Purchases and reservations stay model-specific. Match this setting on all peers and restart.").Value;
             var h=new Harmony("jp.nuclearoption.mercatorvtol.stock");
             HarmonyMethod Patch(string name)=>new HarmonyMethod(typeof(MercatorStock),name);
             try{

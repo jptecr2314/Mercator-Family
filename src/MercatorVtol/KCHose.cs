@@ -26,6 +26,7 @@ namespace JP.MercatorVtol
             if(!deploy&&Travel==0)return;
             Travel=Mathf.MoveTowards(Travel,deploy?1:0,Time.fixedDeltaTime/(deploy?6:4));
             Step(unit,Travel);
+            GuideLamps(unit);
         }
         public bool Flowing {get;private set;}
         public float Delivered {get;private set;}
@@ -92,6 +93,7 @@ namespace JP.MercatorVtol
         internal void Display(Aircraft donor,Aircraft partner,FamilyFrame f){
             if(!Live||f.x<=0){Stow();return;}
             Travel=f.x;
+            ApplyLamps((byte)((f.bits>>10)&63));
             if(Boom)band=indicator;
             else if(line==null)Prepare();
             if(!head.gameObject.activeSelf)head.gameObject.SetActive(true);
@@ -144,7 +146,8 @@ namespace JP.MercatorVtol
             Flowing=false;
         }
         internal void Stow(){
-            Travel=0;ReleaseApproach();Drop();
+            Travel=0;ReleaseApproach();Drop();ResetLamps();
+            if(Boom)SetLegendLevel(0);
             if(head && head.gameObject.activeSelf)head.gameObject.SetActive(false);
             if(Boom&&spar&&head&&ram){
                 flight=default;

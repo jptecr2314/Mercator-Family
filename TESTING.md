@@ -1,6 +1,6 @@
 # Gameplay checks
 
-1. Start a single-player mission at a Mercator base. Select C-75 and check that the original and all five variants appear with the tanker filter off.
+1. Start a single-player mission at a Mercator base. Select C-75 and check that the original and all six variants appear with the tanker filter off.
 2. Fly the C-75S. Check MIL at 89% lever travel, half reheat at 95% and full reheat at 100%. Reduce power, check the two marks on the THROTTLE arc and return to the original C-75. Its gauge should have no afterburner range.
 3. On the tactical map, open TNK, choose a tanker and set an orbit. Request fuel from an allied receiver using REFUEL. Check that the cues sit above FUEL and match the selected speed unit.
 4. Use a mission with limited Mercator stock. Reserve one aircraft and confirm that the shared count drops by one.
@@ -30,3 +30,20 @@ Select Twin 120. Unlink the guns and switch off automatic fire. Select each howi
 - Repeat with two dorsal receivers. Only one can use the boom. Keep the second clear until the first has disconnected and the next pilot gets JOIN BOOM. Verify that the second pilot receives fuel.
 - On the host set the KC-75 request timeout to 12 seconds. Stay clear of contact. Check for APPROACH TIMED OUT on both peers, then restore 0. Check Auto Contact with a centred stick on a remote pilot, including a turn and takeover.
 - Compare the aircraft and hose positions on both displays with simulated and real network delay. Repeat with a human tanker, a wide receiver and the KC-75T. Check a damaged station and a departing client.
+
+## Tanker director lights
+
+- Inspect both door surfaces from below. There should be seven windows per side, with original painted metal between them. Verify the centre stripe on both fixed sections and no extra lenses on the stock C-75.
+- With a dorsal receiver approach below the boom, align the fuel door and close. Check that the left panel follows height and the right one follows fore/aft movement. Verify a white centre before transfer, a green centre with flow and correction cues while still connected. Check that disconnect extinguishes the steering signals on both peers. At night, verify that D/U and F/A light up as the boom deploys, stay lit between cues, dim in daylight and go dark when fully stowed.
+- Test separate hoses with two probe receivers. Only assigned, fully extended pods should signal ready. Check the amber to green change individually, then cancel one receiver. Repeat in darkness and with Auto Contact.
+
+## B-75
+
+- Open C-75 and select B-75. Check four bay selectors, both rocket mounts and dorsal radar. Save a mission, reopen it and play it.
+- Try the 13 presets. Release a full PAB-250 load and check both bay pairs. With Mixed strike, switch stations and verify that the unselected type retains its ammunition.
+- Check clean, Aryx only, Stryker only and combined setups. Count 14, 24, 16 and 26 registered choices per door respectively, including Empty. The hangar may show fewer. Check both the default mission and a mission with event content, sufficient warheads and nuclear authorization. The standard presets keep their original IDs.
+- With both weapon packs, select ALCM-75, AGM-111, SGB-400 and AGM-76 from left to right. Save, reopen and run the mission. Confirm each release opens only the selected bay and leaves the other ammunition counts unchanged.
+
+- Compare a Patrol departure from a full-length runway with an airborne start using Maximum count. Check the over-weight indication, release 12 PAB-125s, then verify a partial and full reload.
+- In a matching host and client session, join the boom in the B-75 after another aircraft disconnects. Verify fuel credit on the client. Release one store from each Mixed strike station and compare the four ammunition totals on both machines.
+- With four probe receivers, check for four simultaneous flows, rising receiver fuel and a stowed boom. Repeat with players before drawing conclusions about internet sessions.

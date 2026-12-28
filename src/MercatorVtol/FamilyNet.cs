@@ -85,7 +85,7 @@ namespace JP.MercatorVtol
             h.Patch(AccessTools.Method(auth,"OnStopServer"),postfix:Gate(nameof(EndHost)));
         }
         static byte[] Signature(){
-            if(!Gunship.Definition || !KC75.Definition || !KC75.TurboDefinition || !C75S.Definition || !Encyclopedia.Lookup.ContainsKey(Mercator.Key))return null;
+            if(!Gunship.Definition || !KC75.Definition || !KC75.TurboDefinition || !C75S.Definition || !Bomber.Definition || !Encyclopedia.Lookup.ContainsKey(Mercator.Key))return null;
             var b=new StringBuilder("Mercator/1/");
             b.Append(typeof(Mercator).Assembly.ManifestModule.ModuleVersionId);
             b.Append("|stock=").Append(MercatorStock.Shared);
@@ -103,7 +103,7 @@ namespace JP.MercatorVtol
                 if(d.unitPrefab.TryGetComponent<NetworkIdentity>(out var identity))b.Append(':').Append(identity.PrefabHash);
             }
             foreach(var m in Encyclopedia.WeaponLookup.OrderBy(p=>p.Key,StringComparer.Ordinal))
-                if(m.Key.StartsWith("JP_AC75_",StringComparison.Ordinal))b.Append('/').Append(m.Key).Append(m.Value.ammo);
+                if(m.Key.StartsWith("JP_AC75_",StringComparison.Ordinal)||m.Key.StartsWith("JP_B75_",StringComparison.Ordinal))b.Append('/').Append(m.Key).Append(m.Value.ammo);
             using var sha=SHA256.Create();
             return sha.ComputeHash(Encoding.UTF8.GetBytes(b.ToString()));
         }

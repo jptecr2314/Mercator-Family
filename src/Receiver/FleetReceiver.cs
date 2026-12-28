@@ -34,7 +34,7 @@ namespace JP.MercatorVtol.Receiver
             ["JP_MV52T_Monarch"]=new(13.68f,"cockpit|skin",-2.14f,1.78f,true),
             ["JP_FS32SV"]=new(9.53f,"FS32SV_Nariz__Fuselagem"),
             ["CargoJet1"]=new(23.13f),["JP_C75V"]=new(23.13f),["JP_C75S"]=new(23.13f),
-            [KC75.Key]=new(23.13f),[KC75.TurboKey]=new(23.13f),["JP_AC75"]=new(23.13f),
+            [KC75.Key]=new(23.13f),[KC75.TurboKey]=new(23.13f),["JP_AC75"]=new(23.13f),[Bomber.Key]=new(23.13f),
             ["jp_superheavy_ground_test"]=new(25.18f,"Crown"),
             ["JP_AAC29"]=new(25.18f,"Crown"),["jp_bg280_bomber"]=new(25.18f,"Crown")
         };

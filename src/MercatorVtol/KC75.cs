@@ -88,6 +88,7 @@ namespace JP.MercatorVtol
                     var anchor=centre?new Vector3(0,-1.75f,-15.55f):new Vector3(side*(outer?31.55f:26.05f),.48f,outer?-13.45f:-10.05f);
                     system.arms[i]=KCHardware.Build(plane.transform,mount,owner,anchor,i);
                 }
+                DirectorPanel.Fit(plane.transform,system.arms);
                 obj.SetActive(true);
                 copy.mass=parts.Sum(x=>x.mass);
                 var info=stock.aircraftInfo;

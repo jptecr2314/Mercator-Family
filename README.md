@@ -1,8 +1,8 @@
-# Mercator Family 0.1.5.2 Beta
+# Mercator Family 0.1.5.3 Beta
 
 **By Jp.T** · Nuclear Option
 
-Open **C-75** at a Mercator base to choose between the original transport and five variants. Land vertically with the **C-75V**, move cargo at speed with the **C-75S**, fly a left-hand orbit in the **AC-75** gunship or refuel your team from the **KC-75** and **KC-75T**.
+Open **C-75** at a Mercator base to choose between the original transport and six variants. Choose the **B-75** for internal bomb loads. Land vertically with the **C-75V**, move cargo at speed with the **C-75S**, fly a left-hand orbit in the **AC-75** gunship or refuel your team from the **KC-75** and **KC-75T**.
 
 ## Install or update
 
@@ -10,9 +10,55 @@ Open **C-75** at a Mercator base to choose between the original transport and fi
 - **NOMM** — Close the game. Find **Mercator Family**, choose Install or Update and enable it. Keep only one installation.
 - **Manual** — Extract the BepInEx folder from Mercator-Family.zip into your game folder. Replace the previous plugin. The file should be at BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll.
 - **Saves** — Keep the mod enabled for missions that use its aircraft. Disable it and restart before joining an unmodded server.
-- **Optional aircraft** — The five variants work without other aircraft packs. See the [Aryx receiver guide](#optional-companion-for-aircraft-by-aryx) for additional options.
+- **Optional aircraft** — The six variants work without other aircraft packs. See the [Aryx receiver guide](#optional-companion-for-aircraft-by-aryx) for additional options.
 
-**New in this version** — Fly the C-75S through MIL into progressive afterburner. Look for the two short marks on the THROTTLE arc. Refueling cues sit above the fuel gauge and follow your speed units. All six Mercators share faction stock by default.
+### B-75 Mercator
+
+Choose **C-75 → B-75**. Each opening has its own loadout selector. Set **Fwd Left Bay**, **Fwd Right Bay**, **Aft Left Bay** and **Aft Right Bay** independently, or leave any of them empty. The rear racks have more headroom. Use the game's normal weapon selector and release control. The game groups identical bombs into one firing station.
+
+| Full rack | Each forward opening | Each aft opening | Total |
+| --- | ---: | ---: | ---: |
+| PAB-80LR | 288 | 396 | 1,368 |
+| ALM-C450 | 18 | 24 | 84 |
+| AGM-68 | 60 | 72 | 264 |
+| AShM-300 | 16 | 20 | 72 |
+| PAB-125 | 360 | 468 | 1,656 |
+| PAB-250 | 144 | 180 | 648 |
+| PAB-250LR | 108 | 144 | 504 |
+| GPO-500 | 48 | 72 | 240 |
+| GPO-2P Auger | 16 | 24 | 80 |
+| Demolition Bomb | 4 | 4 | 16 |
+
+#### Optional weapon packs
+
+Enable either pack or both in NOMM before starting the game. The four B-75 menus pick up compatible stores at startup. Keep the matching packs enabled when reopening a mission that uses them. For multiplayer, use identical packs and versions on every machine. These combinations have only been checked offline.
+
+Thanks to Aryx for [Aryx Weaponry Pack](https://github.com/Aryx3D/AryxWeaponryPack) 1.1.4 and TheStrykerMGS for [Stryker Munitions Pack](https://github.com/TheStrykerMGS/RykerIndustries-munition-pack) 0.1.4. Both are separate downloads. The B-75 uses their original weapon definitions in game. The optional stores appear in the bay selectors and leave the 13 standard presets unchanged.
+
+The game filters the list by mission settings, rank, escalation and the warheads available at your base. Aryx marks the HSM-N Sunfall as event content. It requires a mission with event content enabled as well as nuclear authorization. The counts below are per door. Check the total weight after selecting stores and fuel.
+
+| Pack | Store | Each forward bay | Each aft bay |
+| --- | --- | ---: | ---: |
+| Aryx | CBO-400 | 75 | 90 |
+| Aryx | PGM-400LR | 60 | 84 |
+| Aryx | PAB-3000LR | 8 | 12 |
+| Aryx | AGM-27 Pyre | 324 | 432 |
+| Aryx | AGM-76 Atlatl | 224 | 288 |
+| Aryx | AGM-111 Nemesis | 8 | 12 |
+| Aryx | HSM-750 Starfall | 2 | 3 |
+| Aryx | HSM-N Sunfall (20 kt) | 2 | 3 |
+| Aryx | Tusko-N 1.5kt | 32 | 40 |
+| Aryx | GSB-N Repentance (3 Mt) | 4 | 4 |
+| Stryker | SGB-400 | 72 | 84 |
+| Stryker | ALCM-75 | 126 | 162 |
+
+**Mixed strike** puts PAB-80LR glide bombs and ALM-C450 cruise missiles forward, with AGM-68 and AShM-300 missiles aft. The 13 presets also include full loads of each type.
+
+**Maximum count** carries 207 t of PAB-125s. Check gross weight and fuel. Full racks can exceed the aircraft's rated weight and affect performance. **Patrol** starts with 144 PAB-250s across four single-tier racks. **Mixed** combines 32 GPO-500s forward and 72 PAB-250s aft. The bomber retains four turbofans, both optional rocket mounts, the dorsal radar option and a boom receiver.
+
+**New in this version** — Both tankers carry pilot director lights on the belly and a separate signal ring on each wing pod.
+
+Fly the C-75S through MIL into progressive afterburner. Look for the two short marks on the THROTTLE arc. Refueling cues sit above the fuel gauge and follow your speed units. All seven Mercators share faction stock by default.
 
 [First flight](#first-flight) · [Tankers](#kc-75-and-kc-75t-mercator) · [Fast transport](#c-75s-mercator) · [Gunship](#ac-75-mercator) · [VTOL](#c-75v-mercator)
 
@@ -20,7 +66,7 @@ Open **C-75** at a Mercator base to choose between the original transport and fi
 
 ### Faction stock
 
-By default all six Mercators draw from the same faction stock. If the mission gives your side three C-75s and one KC-75, you have four aircraft to allocate across the family. Reserving one AC-75 leaves three. The family button shows that total once. The tanker-only filter does not change it.
+By default all seven Mercators draw from the same faction stock. If the mission gives your side three C-75s and one KC-75, you have four aircraft to allocate across the family. Reserving one AC-75 leaves three. The family button shows that total once. The tanker-only filter does not change it.
 
 Set **Inventory → Shared airframe stock** to **false** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart for separate counters. Use the same setting on the host and all clients. Switching modes keeps the existing per-model counts. The FS-20 mod is optional and its stock stays separate.
 
@@ -30,7 +76,7 @@ Compare the SHA-256 of your ZIP with the matching line in SHA256SUMS.txt. If sec
 
 ### Paint schemes
 
-The five variants accept the stock **C-75 Mercator** livery tag on their shared airframe surfaces. New nacelles, propellers and other custom parts use separate materials. If a paint is missing, compare with the stock C-75 in the same faction and check the livery installation. For a report, include its name, faction and a comparison screenshot.
+The six variants accept the stock **C-75 Mercator** livery tag on their shared airframe surfaces. New nacelles, propellers and other custom parts use separate materials. If a paint is missing, compare with the stock C-75 in the same faction and check the livery installation. For a report, include its name, faction and a comparison screenshot.
 
 ### Finding the controls
 
@@ -55,9 +101,9 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.2]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.3]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. If a variant is missing, check for older copies of the plugin and other mods that change the cargo bays or weapon mounts.
-4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all six. All aircraft stay registered for saved missions and multiplayer.
+4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all seven. All aircraft stay registered for saved missions and multiplayer.
 
 The weight indicator is advisory. You can still launch above the rated mass. Excess weight affects acceleration, climb and hover margin. Check runway length and available lift before departure.
 
@@ -77,10 +123,19 @@ Prices cover the airframe only. The original C-75 keeps its in-game price and de
 | KC-75 | $307m | Four jet engines for fast rendezvous. Carry 42 tonnes of extra fuel and use the centre boom or four wing hoses. |
 | KC-75T | $307m | Six engines from the AC-75, each driving two counter-rotating ten-blade scimitar propellers. Same extra fuel, boom, hoses and controls as the jet. |
 | C-75S | $328m | Deliver urgent cargo between runways. Four independently vectored engines add agility and afterburners provide bursts of speed at high fuel cost. |
+| B-75 | $342m | Configure four internal bomb racks independently. |
 | AC-75 | $352m | Circle a target to the left and support ground forces with two side-firing stations, with an optional 120 mm howitzer forward and a choice of 120 mm or 155 mm guns aft. |
 | C-75V | $374m | Reach landing zones without a runway using twelve lift jets and Auto Hover. Fit the dorsal rack to ferry aircraft. |
 
 ## KC-75 and KC-75T Mercator
+
+### Flying the lights
+
+On a boom approach, line up with the yellow stripe. The letters light up as the boom deploys, with a warmer white backlight after sunset. They stay lit between steering cues and switch off when the boom stows. The left row commands **D**own or **U**p. The right row commands **F**orward or **A**ft. Red means a larger correction, amber a smaller one. Each centre bar is white when aligned and turns green during fuel transfer. Watch both rows even after contact. Before final alignment the lights guide you below the boom for canopy clearance. They also work during Auto Contact.
+
+For a probe, watch your assigned wing pod. Its ring lights amber when the hose is out and green during transfer. Unused stations stay dark. The host sends each station's signals to the other players.
+
+### Tanker operations
 
 Both tankers draw from the Mercator pool unless shared stock is disabled. The Ibis, Chicane, Cricket, Brawler, Tarantula, Compass, Vagrant, OA-27 and RAH-72 prefer the KC-75T. Other receivers prefer the KC-75 jet. The Brawler still uses the centre boom at 160 m/s.
 

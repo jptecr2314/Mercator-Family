@@ -314,6 +314,7 @@ namespace JP.MercatorVtol
                 return;
             }
             UpdatePaint();
+            UpdateLegends();
             if(!target||!probe||!Live)return;
             if(Time.timeScale==0 && GameManager.gameState==GameState.SinglePlayer){
                 // The menu keeps rendering interpolated parts while physics is

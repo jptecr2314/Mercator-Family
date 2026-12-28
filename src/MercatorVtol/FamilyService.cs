@@ -175,7 +175,7 @@ namespace JP.MercatorVtol
                         // remains relative to its rigid pivot.
                         var v=arm.Boom?a.transform.InverseTransformDirection(arm.head.position-arm.outlet.position):
                             a.transform.InverseTransformPoint(arm.head.position);
-                        Send(a,new FamilyFrame{op=Op.Hose,bits=(uint)i|(arm.InBasket?256u:0)|(arm.Flowing?512u:0),
+                        Send(a,new FamilyFrame{op=Op.Hose,bits=(uint)i|(arm.InBasket?256u:0)|(arm.Flowing?512u:0)|((uint)arm.LampCode<<10),
                             seq=++l.serial,other=arm.target?arm.target.NetId:0,x=arm.Live?arm.Travel:0,y=arm.PaidLength,z=arm.SessionKg,
                             w=arm.Delivered,a=v,b=arm.Boom?arm.FinAngles:a.transform.InverseTransformDirection(arm.head.forward)});
                     }
