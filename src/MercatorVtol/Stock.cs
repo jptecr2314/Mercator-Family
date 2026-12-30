@@ -39,7 +39,7 @@ namespace JP.MercatorVtol
                 private static void Postfix(WeaponManager __instance, ref int __result)
                 {
                     var stations = Owner(__instance)?.weaponStations;
-                    if (stations == null || Owner(__instance).definition!=Gunship.Definition) return;
+                    if (stations == null || !Gunship.Is(Owner(__instance).definition)) return;
                     foreach (var s in stations)
                         if (s != null && Is155n(s.WeaponInfo) && s.Ammo > 0)
                             __result += (returning ? s.Ammo / ShellsPerWarhead : Up(s.Ammo)) - s.Ammo;
@@ -58,7 +58,7 @@ namespace JP.MercatorVtol
             {
                 private static void Postfix(WeaponManager __0, ref int __result)
                 {
-                    if (!__0 || Owner(__0)?.definition!=Gunship.Definition)return;
+                    if (!__0 || !Gunship.Is(Owner(__0)?.definition))return;
                     var loaded = __0.GetCurrentLoadout();
                     if (loaded==null || !loaded.mounts.Any(p=>p.WeaponMount && Is155n(p.WeaponMount.info)))return;
                     var weapons = loaded.mounts;

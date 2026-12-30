@@ -82,7 +82,7 @@ namespace JP.MercatorVtol
             w.client=KCService.Client(a);
             var page=w.sub?KCService.Options(a).Select(c=>w.Item(c,model)).ToArray():
                 src.Concat(new[]{w.Item(Command.Refuel,model)}).ToArray();
-            if(!w.sub && a.definition==Gunship.Definition)page=page.Concat(new[]{w.Item(Command.Orbit,model)}).ToArray();
+            if(!w.sub && Gunship.Is(a.definition))page=page.Concat(new[]{w.Item(Command.Orbit,model)}).ToArray();
             __state=src;Actions(__instance)=page;
         }
         static void Restore(RadialMenuMain __instance,RadialMenuAction[] __state){
@@ -119,7 +119,7 @@ namespace JP.MercatorVtol
             var cmd=w.items.First(p=>p.Value==__instance).Key;
             if(!KCService.OwnWheel(__0)&&cmd<=Command.Back)return false;
             if(cmd==Command.Orbit){
-                if(__0 && __0.definition==Gunship.Definition)__0.GetComponent<FlightPanel>()?.ToggleOrbit();
+                if(__0 && Gunship.Is(__0.definition))__0.GetComponent<FlightPanel>()?.ToggleOrbit();
                 return false;
             }
             if(cmd==Command.Refuel){

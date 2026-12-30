@@ -1,6 +1,6 @@
 # Gameplay checks
 
-1. Start a single-player mission at a Mercator base. Select C-75 and check that the original and all six variants appear with the tanker filter off.
+1. Start a single-player mission at a Mercator base. Select C-75 and check that the original and all eight variants appear with the tanker filter off.
 2. Fly the C-75S. Check MIL at 89% lever travel, half reheat at 95% and full reheat at 100%. Reduce power, check the two marks on the THROTTLE arc and return to the original C-75. Its gauge should have no afterburner range.
 3. On the tactical map, open TNK, choose a tanker and set an orbit. Request fuel from an allied receiver using REFUEL. Check that the cues sit above FUEL and match the selected speed unit.
 4. Use a mission with limited Mercator stock. Reserve one aircraft and confirm that the shared count drops by one.
@@ -57,3 +57,13 @@ Select Twin 120. Unlink the guns and switch off automatic fire. Select each howi
 - With automatic turret control enabled and gear up, compare opposing aircraft and incoming missiles on separate bearings. Check independent muzzle direction and ammunition consumption. Repeat with gear down and with automatic control disabled.
 - Repeat on both tankers with occupied wing and centre stations. Verify fire inhibition toward the hose, boom and receiver. Repeat with mixed B-75 racks and the AC-75 side guns firing.
 - Confirm host and client see the same six guns, targets, ammunition and damaged mounts.
+
+## X-75 and AC-75J
+
+- Load the X-75 with and without cargo. Check that only the dorsal engine enters reheat above 90% throttle. Toggle Flight Assist, roll both ways and check the response to losing a wing engine.
+- Switch between the AC-75J and AC-75. Check that the J has six jets above the wings and the AC-75 keeps its six propfans. Save a different loadout for each.
+- Check the B-75 Bercator tail intake. Only the forward dorsal gun should remain.
+
+## Automatic tanker selection
+
+Check both factions with AI dispatch and AI receivers enabled. With no eligible receiver, neither tanker should appear in the autonomous selection pool. Try a free AI receiver with 20% fuel, then repeat with a friendly tanker already available. Check that the TNK panel and radio wheel still accept player requests under the normal mission rules.

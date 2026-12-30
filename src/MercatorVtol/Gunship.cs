@@ -23,17 +23,25 @@ namespace JP.MercatorVtol
             =>aft?Quaternion.Euler(30,-77,0):Quaternion.Euler(17,66,0);
         const string Label="AC-75 Mercator";
         const int PlaneId=0x6A75AC01, ShellId=0x6A75AC02;
-        internal static AircraftDefinition Definition;
+        public const string JetKey="JP_AC75J";
+        const int JetPlaneId=0x6A75AC06;
+        internal static AircraftDefinition Definition,JetDefinition;
+        internal static bool Is(UnitDefinition def)=>def && (def==Definition || def==JetDefinition);
+        internal static bool IsKey(string key)=>key==Key || key==JetKey;
         internal static void Set(object obj,string member,object value)
             =>AccessTools.Field(obj.GetType(),member).SetValue(obj,value);
 
-        public static void Register(Encyclopedia book,AircraftDefinition donor)
+        public static void Register(Encyclopedia book,AircraftDefinition donor,bool jet=false)
         {
-            if(Encyclopedia.Lookup.ContainsKey(Key))throw new InvalidOperationException("AC-75 conflict");
+            var model=jet?JetKey:Key;
+            int hash=jet?JetPlaneId:PlaneId;
+            var label=jet?"AC-75J Mercator":Label;
+            if(jet&&!Definition)throw new InvalidOperationException("AC-75 stores missing");
+            if(Encyclopedia.Lookup.ContainsKey(model))throw new InvalidOperationException("AC-75 conflict");
             if(book.IndexLookup.OfType<UnitDefinition>().Any(d=>d && d.unitPrefab &&
-                d.unitPrefab.TryGetComponent<NetworkIdentity>(out var id) && (id.PrefabHash==PlaneId || (id.PrefabHash>=ShellId && id.PrefabHash<=0x6A75AC05))))
+                d.unitPrefab.TryGetComponent<NetworkIdentity>(out var id) && (id.PrefabHash==hash || (!jet && id.PrefabHash>=ShellId && id.PrefabHash<=0x6A75AC05))))
                 throw new InvalidOperationException("AC-75 network identity conflict");
-            var storage=new GameObject(Key+" templates");
+            var storage=new GameObject(model+" templates");
             storage.SetActive(false);
             Object.DontDestroyOnLoad(storage);
             var mounts=new List<WeaponMount>();
@@ -43,15 +51,15 @@ namespace JP.MercatorVtol
             try
             {
                 var obj=Object.Instantiate(donor.unitPrefab,storage.transform,false);
-                obj.name=Key;
-                obj.GetComponent<NetworkIdentity>().PrefabHash=PlaneId;
+                obj.name=model;
+                obj.GetComponent<NetworkIdentity>().PrefabHash=hash;
                 var plane=obj.GetComponent<Aircraft>();
                 var p=Object.Instantiate(donor.aircraftParameters);
-                copy.name=copy.jsonKey=Key;
-                copy.unitName=p.aircraftName=Label;
-                copy.code="AC-75";
+                copy.name=copy.jsonKey=model;
+                copy.unitName=p.aircraftName=label;
+                copy.code=jet?"AC-75J":"AC-75";
                 copy.value=352;
-                copy.description="The AC-75 is a six-propfan gunship built for sustained fire support. Choose an autocannon or a 120 mm howitzer forward and a 120 mm howitzer, 155 mm railgun or 155 mm artillery piece aft. "+
+                copy.description=(jet?"The AC-75J carries six overwing turbofans. ":"The AC-75 is a six-propfan gunship built for sustained fire support. ")+"Choose an autocannon or a 120 mm howitzer forward and a 120 mm howitzer, 155 mm railgun or 155 mm artillery piece aft. "+
                     "Full battery adds two retractable ventral turrets. Bank left and keep the target abeam or below the left wing. Use the EO/IR tracker to follow it through the turn.";
                 copy.aircraftParameters=p;
                 copy.unitPrefab=obj;
@@ -60,30 +68,35 @@ namespace JP.MercatorVtol
                 p.DefaultFuelLevel=.38f;
                 var flares=obj.GetComponentInChildren<FlareEjector>(true);
                 Set(flares,"ammo",180);
-                Propfan.Build(plane);
+                if(jet) Overwing.BuildWings(plane); else Propfan.Build(plane);
                 TuneSurfaces(plane);
                 NoseOptics.Build(plane);
 
                 // All new stores have their own lookup entries. Only read the stock catalog.
                 var native=plane.weaponManager.hardpointSets;
                 var weapons=book.weaponMounts.ToDictionary(m=>m.jsonKey);
-                var shell=book.missiles.Single(d=>d && d.name=="Shell_127mm_guided");
-                var projectile=HowitzerRound(shell,storage.transform);
-                shells.Add(projectile);
-                var round=book.missiles.Single(d=>d && d.name=="Shell_155mm_guided");
-                var tactical=book.missiles.Single(d=>d && d.name=="NuclearBomb1");
-                var artillery=Battery.Shell(round,shell,storage.transform,null);
-                shells.Add(artillery);
-                var special=Battery.Shell(round,shell,storage.transform,tactical);
-                shells.Add(special);
-                // Two 120s can be fitted together. Keep their projectile metadata
-                // separate so the second mount cannot replace the first station's info.
-                var noseShell=HowitzerRound(shell,storage.transform,true);
-                shells.Add(noseShell);
+                MissileDefinition projectile=null,artillery=null,special=null,noseShell=null;
+                if(!jet)
+                {
+                    var shell=book.missiles.Single(d=>d && d.name=="Shell_127mm_guided");
+                    projectile=HowitzerRound(shell,storage.transform);
+                    shells.Add(projectile);
+                    var round=book.missiles.Single(d=>d && d.name=="Shell_155mm_guided");
+                    var tactical=book.missiles.Single(d=>d && d.name=="NuclearBomb1");
+                    artillery=Battery.Shell(round,shell,storage.transform,null);
+                    shells.Add(artillery);
+                    special=Battery.Shell(round,shell,storage.transform,tactical);
+                    shells.Add(special);
+                    // Two 120s can be fitted together. Keep their projectile metadata
+                    // separate so the second mount cannot replace the first station's info.
+                    noseShell=HowitzerRound(shell,storage.transform,true);
+                    shells.Add(noseShell);
+                }
                 using var noseFit=new PortFit(obj.transform,"roof_F/cheek_L",new Vector3(-3.9651f,-.6566f,10.4777f),13.2,.400f,.525,-.731,.46,front:true);
                 using var aftFit=new PortFit(obj.transform,"wingroot_L/tailboom1_L",new Vector3(-4.6087f,.0559f,-11.45f),-12.55,.466f,.646,-.839,.512);
                 WeaponMount Store(string code,string donorKey,int caliber)
                 {
+                    if(jet)return weapons[Key+"_"+code];
                     var m=SideMount(weapons[donorKey],code,caliber,storage.transform,
                         code=="AFT155N"?special:code=="AFT155"?artillery:code=="FWD120"?noseShell:projectile,
                         code.StartsWith("AFT",StringComparison.Ordinal)||code=="RAIL155"?aftFit:noseFit);
@@ -119,7 +132,7 @@ namespace JP.MercatorVtol
                 var fw=Bay("Gun Bay / Fwd",noseFit,0,small,twin,rotary,single,front);
                 var rear=Bay("Gun Bay / Aft",aftFit,1,aft,rail,field,tac);
                 var sets=new[]{fw,rear}.Concat(MercatorMounts.External(native)).ToArray();
-                var lower=LowerBattery.Build(obj.transform,storage.transform,weapons,mounts);
+                var lower=jet?LowerBattery.Reuse(obj.transform,weapons):LowerBattery.Build(obj.transform,storage.transform,weapons,mounts);
                 sets=sets.Concat(lower).ToArray();
                 plane.weaponManager.hardpointSets=sets;
                 obj.AddComponent<GunBaySupply>();
@@ -148,7 +161,7 @@ namespace JP.MercatorVtol
                 copy.mass=obj.GetComponentsInChildren<UnitPart>(true).Sum(part=>part.mass);
                 var stats=donor.aircraftInfo;
                 copy.aircraftInfo=new AircraftInfo{emptyWeight=copy.mass,maxWeight=stats.maxWeight,
-                    stallSpeed=stats.stallSpeed,maxSpeed=222,maneuverability=stats.maneuverability};
+                    stallSpeed=stats.stallSpeed,maxSpeed=jet?stats.maxSpeed:222,maneuverability=stats.maneuverability};
                 foreach(var m in mounts)
                 {
                     ((INetworkDefinition)m).LookupIndex=book.IndexLookup.Count;
@@ -166,9 +179,9 @@ namespace JP.MercatorVtol
                 ((INetworkDefinition)copy).LookupIndex=book.IndexLookup.Count;
                 book.IndexLookup.Add(copy);
                 book.aircraft.Add(copy);
-                Encyclopedia.Lookup.Add(Key,copy);
-                Definition=copy;
-                Debug.Log($"Registered {Label} dry {copy.mass:F0} kg, {mounts.Count} gun options");
+                Encyclopedia.Lookup.Add(model,copy);
+                if(jet)JetDefinition=copy;else Definition=copy;
+                Debug.Log($"Registered {label} dry {copy.mass:F0} kg");
             }
             catch
             {

@@ -100,7 +100,7 @@ namespace JP.MercatorVtol
                 c.plane=null;
                 c.drives=null;
             }
-            if(!__0 || !C75S.Definition || __0.definition!=C75S.Definition)return;
+            if(!__0 || !__0.definition || (__0.definition!=C75S.Definition && __0.definition!=X75.Definition))return;
             var donor=((AircraftDefinition)Encyclopedia.Lookup["Multirole1"]).aircraftParameters;
             var physical=donor.physicalHUDExtras.GetComponentInChildren<PhysicalThrottleGauge>(true);
             var scale=(PhysicalThrottleGauge.ThrottleRegion[])AccessTools.Field(typeof(PhysicalThrottleGauge),"throttleRegions").GetValue(physical);
@@ -150,6 +150,7 @@ namespace JP.MercatorVtol
         float Reheat()
         {
             if(plane.disabled || !plane.Ignition)return 0f;
+            if(plane.definition==X75.Definition)return plane.GetComponent<X75>().Reheat;
             if(drives==null){
                 if(plane.partLookup==null || plane.partLookup.Count==0)return 0f;
                 drives=plane.partLookup.Where(p=>p).SelectMany(p=>p.GetComponents<SprintExhaust>()).ToArray();

@@ -163,7 +163,7 @@ namespace JP.MercatorVtol
             if(Time.time<refresh)return;
             refresh=Time.time+.08f;
             string text=KCService.LocalPilot(plane)?Guidance():null;
-            if(string.IsNullOrWhiteSpace(text) && plane.definition==Gunship.Definition &&
+            if(string.IsNullOrWhiteSpace(text) && Gunship.Is(plane.definition) &&
                 GameManager.IsLocalAircraft(plane) && plane.TryGetComponent<FlightPanel>(out var panel))
                 text=panel.Cue();
             if(string.IsNullOrWhiteSpace(text)){

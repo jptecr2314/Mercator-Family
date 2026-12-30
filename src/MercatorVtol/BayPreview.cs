@@ -97,6 +97,11 @@ namespace JP.MercatorVtol
             Gunship.Set(t,"aimSafetyWeapon",g);
             Gunship.Set(m,"disabled",false);
             m.prefab.SetActive(true);
+            return Station(body,front,m);
+        }
+        internal static HardpointSet[] Reuse(Transform body,Dictionary<string,WeaponMount> catalog)
+            =>new[]{Station(body,true,catalog[Gunship.Key+"_LOWER30"]),Station(body,false,catalog[Gunship.Key+"_LOWER57"])};
+        static HardpointSet Station(Transform body,bool front,WeaponMount m){
             var support=(front?body.Find("roof_F"):body).GetComponent<AeroPart>();
             var anchor=new GameObject(front?"Lower / Fwd":"Lower / Aft").transform;
             anchor.SetParent(support.transform,false);
@@ -134,7 +139,7 @@ namespace JP.MercatorVtol
             roof=frame.GetComponentInParent<UnitPart>();
             air=turret.GetAttachedUnit() as Aircraft;
             if(!air && roof)air=roof.parentUnit as Aircraft;
-            if(!air || air.definition!=Gunship.Definition || !roof)return;
+            if(!air || !Gunship.Is(air.definition) || !roof)return;
             try{
                 var names=fore?new[]{"weaponDoorHinge_FR","weaponDoorHinge_FRR"}:new[]{"weaponDoorHinge_RR","weaponDoorHinge_RRR"};
                 gates=air.GetComponentsInChildren<BayDoor>(true).Concat(air.partLookup.Where(x=>x).SelectMany(x=>x.GetComponentsInChildren<BayDoor>(true)))

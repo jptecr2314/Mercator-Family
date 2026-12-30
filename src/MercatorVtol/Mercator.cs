@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.5.6")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.5.6")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.6")]
+[assembly:System.Reflection.AssemblyVersion("0.1.6")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.6")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.6")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.5.6")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.6")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -30,7 +30,7 @@ namespace JP.MercatorVtol
         {
             if (!___aircraft || !___aircraft.definition || !___cargoButton || !___dropdown || !___dropdown.captionText) return;
             var key=___aircraft.definition.jsonKey;
-            if (key!=Key && key!=C75S.Key) return;
+            if (key!=Key && key!=C75S.Key && key!=X75.Key) return;
 
             const float split=.46f;
             var caption=___dropdown.captionText.rectTransform;
@@ -63,6 +63,8 @@ namespace JP.MercatorVtol
             PointDefense.Install(harmony);
             FamilyNet.Install(harmony,Config);
             MercatorStock.Install(Config,Logger);
+            KCService.InstallAutoDispatch(harmony);
+            X75Controls.Install(harmony);
             harmony.Patch(AccessTools.Method(typeof(UnitPart),"Repair"),
                 postfix:new HarmonyMethod(typeof(KCHose),nameof(KCHose.Repaired)));
             MercatorFamilyMenu.Install(harmony,Config);
@@ -103,7 +105,7 @@ namespace JP.MercatorVtol
             if(__0 || __instance.gearState!=LandingGear.GearState.LockedExtended
                 || __instance.radarAlt>=12f || !__instance.definition)return true;
             var d=__instance.definition;
-            if(d!=variant && d!=Gunship.Definition && d!=C75S.Definition && d!=Bomber.Definition && !KC75.IsTanker(d))return true;
+            if(d!=variant && !Gunship.Is(d) && d!=C75S.Definition && d!=Bomber.Definition && d!=X75.Definition && !KC75.IsTanker(d))return true;
             var pilots=__instance.pilots;
             if(pilots==null || pilots.Length==0 || pilots[0]==null || pilots[0].playerControlled)return true;
             return !(pilots[0].currentState is AIPilotLandingState);
@@ -122,12 +124,12 @@ namespace JP.MercatorVtol
             ref bool aimVelocity=ref __1;
             bool ignoreCollisions=__2,runwayAlign=__3;
             var air=__instance.aircraft;
-            if(!air || !air.definition || (air.definition!=Gunship.Definition && air.definition!=variant) || air.pilots==null || air.pilots.Length==0)return;
+            if(!air || !air.definition || (!Gunship.Is(air.definition) && air.definition!=variant) || air.pilots==null || air.pilots.Length==0)return;
             var pilot=air.pilots[0];
             if(pilot==null || pilot.playerControlled || pilot.currentState==null)return;
             if(!aimVelocity)
             {
-                if(air.definition!=Gunship.Definition)return;
+                if(!Gunship.Is(air.definition))return;
                 var station=air.weaponManager?.currentWeaponStation;
                 if(station==null || !station.HasTurret() || station.WeaponInfo?.gun!=true)return;
                 aimVelocity=true;
@@ -204,7 +206,7 @@ namespace JP.MercatorVtol
 
         static void ReadStick(Aircraft __instance)
         {
-            if(Gunship.Definition && ((Unit)__instance).definition==Gunship.Definition){
+            if(Gunship.Definition && Gunship.Is(((Unit)__instance).definition)){
                 LimitRolloutPitch(__instance);
                 if(__instance.TryGetComponent<FlightPanel>(out var panel))panel.Fly();
             }
@@ -219,14 +221,14 @@ namespace JP.MercatorVtol
         internal static bool LocalSession => FamilyNet.Flying ||
             GameManager.gameState==GameState.Editor;
 
-        static bool Family(UnitDefinition d) => d && (d==variant || d==Gunship.Definition ||
-            d==C75S.Definition || d==Bomber.Definition || KC75.IsTanker(d));
+        static bool Family(UnitDefinition d) => d && (d==variant || Gunship.Is(d) ||
+            d==C75S.Definition || d==Bomber.Definition || d==X75.Definition || KC75.IsTanker(d));
 
         static void OfferVariants(ref AircraftDefinition[] __result)
         {
             if(!LocalSession || !variant || __result==null || !__result.Contains(donor))return;
             var list=__result;
-            var extra=new[]{variant,Gunship.Definition,C75S.Definition,KC75.Definition,KC75.TurboDefinition,Bomber.Definition}
+            var extra=new[]{variant,Gunship.Definition,C75S.Definition,KC75.Definition,KC75.TurboDefinition,Bomber.Definition,Gunship.JetDefinition,X75.Definition}
                 .Where(d=>d && !list.Contains(d)).ToArray();
             if(extra.Length>0)__result=list.Concat(extra).ToArray();
         }
@@ -309,7 +311,11 @@ namespace JP.MercatorVtol
                 catch(Exception error){instance.Logger.LogError(error);}
                 try { Bomber.Register(book,donor); }
                 catch(Exception error){instance.Logger.LogError(error);}
+                try { Gunship.Register(book,donor,jet:true); }
+                catch(Exception error){instance.Logger.LogError(error);}
                 try { PointDefense.Register(book); }
+                catch(Exception error){instance.Logger.LogError(error);}
+                try { X75.Register(book,donor); }
                 catch(Exception error){instance.Logger.LogError(error);}
                 instance.Logger.LogInfo($"Registered {Label}, {JetBank.Total} lift jets, dry parts {copy.mass:F0} kg.");
             }

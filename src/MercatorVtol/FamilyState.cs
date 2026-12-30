@@ -55,7 +55,7 @@ namespace JP.MercatorVtol
                 var key=a.definition.jsonKey;
                 if(RemotePilot(a))KCService.SharePatrol(a,Track(a));
                 if(KCService.Supported(a))ServiceSample(a,Track(a));
-                if(key==Gunship.Key){
+                if(Gunship.IsKey(key)){
                     if(a.LocalSim)SampleBattery(a,Track(a));
                     continue;
                 }
@@ -105,7 +105,7 @@ namespace JP.MercatorVtol
             if(f.bits>0)Send(a,f);
         }
         static bool BatteryView(Aircraft a,FamilyFrame f){
-            if(a.definition.jsonKey!=Gunship.Key||a.weaponStations==null||f.bits<1||f.bits>2)return false;
+            if(!Gunship.IsKey(a.definition.jsonKey)||a.weaponStations==null||f.bits<1||f.bits>2)return false;
             int i=0;
             foreach(var station in a.weaponStations){
                 if(station==null||!station.HasTurret())continue;

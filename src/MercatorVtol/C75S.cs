@@ -80,7 +80,16 @@ namespace JP.MercatorVtol
         static void Interlock(JetNozzle __instance,Aircraft ___aircraft,float rpmRatio,float thrustRatio,
             float thrustAmount,ref bool allowAfterburner)
         {
-            if(!Definition || !___aircraft || ___aircraft.definition!=Definition)return;
+            if(!___aircraft || !___aircraft.definition)return;
+            if(___aircraft.definition==X75.Definition){
+                var x=___aircraft.GetComponent<X75>();
+                if(x && x.outlet==__instance && (!___aircraft.Ignition || thrustAmount<=0 || rpmRatio<.999f || thrustRatio<.85f)){
+                    allowAfterburner=false;
+                    Amount.SetValue(((Array)Stages.GetValue(__instance)).GetValue(0),0f);
+                }
+                return;
+            }
+            if(___aircraft.definition!=Definition)return;
             bool blocked=!___aircraft.Ignition || thrustAmount<=0 || rpmRatio<.999f || ___aircraft.GetInputs().customAxis1<=.5f;
             // Run before the game's single AddForceAtPosition, dry or wet.
             if(__instance.transform.parent && __instance.transform.parent.TryGetComponent<SprintExhaust>(out var drive))
@@ -121,16 +130,21 @@ namespace JP.MercatorVtol
             if(((Array)Stages.GetValue(nozzle)).Length!=0)throw new InvalidOperationException("Unexpected stock reheat");
             var engine=nozzle.transform.parent;
             if(!engine || !engine.name.StartsWith("engine"))throw new InvalidOperationException("C-75 nozzle owner");
-            var sample=((Array)Stages.GetValue(reference)).GetValue(0);
-            var type=sample.GetType();
-            var stage=Activator.CreateInstance(type,true);
-            T Read<T>(string k)=>(T)AccessTools.Field(type,k).GetValue(sample);
-            void Set(string k,object value)=>Gunship.Set(stage,k,value);
             // The core is offset towards the fuselage on both sides.
             float x=engine.name=="engine1" || engine.name=="engine2"?.0203f:-.0203f;
             var drive=SprintExhaust.Build(engine,nozzle,x,fan.staticThrust*.50f,reference);
             drive.fcs=fcs;
             drive.core=fan;
+            InstallStage(fan,nozzle,reference,drive.outlet.transform,drive.pivot,drive);
+        }
+
+        internal static void InstallStage(Turbofan fan,JetNozzle nozzle,JetNozzle reference,Transform fx,Transform axis,SprintExhaust drive=null)
+        {
+            var sample=((Array)Stages.GetValue(reference)).GetValue(0);
+            var type=sample.GetType();
+            var stage=Activator.CreateInstance(type,true);
+            T Read<T>(string k)=>(T)AccessTools.Field(type,k).GetValue(sample);
+            void Set(string k,object value)=>Gunship.Set(stage,k,value);
             // Share the installed meshes only. Game code animates per-pod
             // renderer instances, with no extra engine or mutable donor state.
             MeshRenderer Effect(string field,string name)
@@ -138,7 +152,7 @@ namespace JP.MercatorVtol
                 var original=Read<Renderer>(field);
                 if(!original || original.transform.parent!=reference.transform)
                     throw new InvalidOperationException("Unexpected FS-12 effect attachment");
-                var renderer=JetBank.Burner(drive.outlet.transform,original);
+                var renderer=JetBank.Burner(fx,original);
                 renderer.name=name;
                 renderer.transform.localPosition=original.transform.localPosition;
                 renderer.transform.localRotation=original.transform.localRotation;
@@ -146,16 +160,14 @@ namespace JP.MercatorVtol
                 renderer.enabled=original.enabled;
                 return renderer;
             }
-            var flame=Effect("flameRenderer","C-75S flame");
+            var flame=Effect("flameRenderer",drive?"C-75S flame":"X-75 flame");
             flame.enabled=false;
-            var glow=Effect("nozzleGlowRenderer","C-75S liner");
-            drive.flame=flame.transform;
-            drive.glow=glow.transform;
-            Gunship.Set(nozzle,"thrustTransform",drive.pivot);
+            var glow=Effect("nozzleGlowRenderer",drive?"C-75S liner":"X-75 liner");
+            if(drive){drive.flame=flame.transform;drive.glow=glow.transform;}
+            Gunship.Set(nozzle,"thrustTransform",axis);
             Set("flameRenderer",flame);
             Set("nozzleGlowRenderer",glow);
-            var fx=drive.outlet.transform;
-            Set("thrustDirection",drive.pivot);
+            Set("thrustDirection",axis);
             Set("source",Sound(fx,Read<AudioSource>("source")));
             Set("distantSource",Sound(fx,Read<AudioSource>("distantSource")));
             Set("interiorSound",Read<AudioClip>("interiorSound"));

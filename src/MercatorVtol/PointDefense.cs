@@ -285,7 +285,7 @@ namespace JP.MercatorVtol
             var m=Build(holder.transform,false);
             var h=Build(holder.transform,true);
             var installs=new List<Action>();
-            foreach(var d in new[]{Gunship.Definition,Bomber.Definition,KC75.Definition,KC75.TurboDefinition}){
+            foreach(var d in new[]{Gunship.Definition,Bomber.Definition,KC75.Definition,KC75.TurboDefinition,Gunship.JetDefinition}){
                 if(!d)continue;
                 var plane=d.unitPrefab.GetComponent<Aircraft>();
                 var p=d.aircraftParameters;
@@ -294,7 +294,11 @@ namespace JP.MercatorVtol
                 foreach(string label in new[]{"CIWS Dorsal","CIWS Side","CIWS Ventral"}){
                     var pair=new HardpointSet{name=label,precludingHardpointSets=new List<byte>(),
                         dimensions=new Vector3(1.5f,1.2f,2.8f),massLimit=2500f,weaponOptions=new List<WeaponMount>{null,m,h}};
-                    foreach(int side in new[]{-1,1})pair.hardpoints.Add(Socket(plane,side,sets.Count-start));
+                    int zone=sets.Count-start;
+                    // Only the B-75 has a tail intake. The forward mount keeps its
+                    // existing loadout index and supports both Sky Sentry types.
+                    pair.hardpoints.Add(Socket(plane,-1,zone));
+                    if(zone!=0 || d!=Bomber.Definition)pair.hardpoints.Add(Socket(plane,1,zone));
                     sets.Add(pair);
                 }
                 installs.Add(()=>{

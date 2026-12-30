@@ -37,14 +37,19 @@ namespace JP.MercatorVtol
                 var obj=Object.Instantiate(stock.unitPrefab,holder.transform,false);
                 obj.name=d.jsonKey=d.name=Key;
                 d.code="B-75";
-                d.unitName=p.aircraftName="B-75 Mercator";
+                d.unitName=p.aircraftName="B-75 Bercator";
                 d.value=342;
-                d.description="The B-75 carries four independent internal bomb racks. Choose the load behind each door. The rear racks have extra headroom. Watch fuel and takeoff weight with full racks. Use the standard weapon selector and release controls.";
+                d.description="The B-75 has four underwing turbofans, a fifth engine between the fins and four independent internal bomb racks. Choose the load behind each door. The rear racks have extra headroom. Watch fuel and takeoff weight with full racks. Use the standard weapon selector and release controls.";
                 d.aircraftParameters=p;
                 d.unitPrefab=obj;
                 obj.GetComponent<NetworkIdentity>().PrefabHash=Id;
                 var plane=obj.GetComponent<Aircraft>();
                 ((Unit)plane).definition=d;
+                Overwing.BuildTail(plane);
+                d.mass=obj.GetComponentsInChildren<UnitPart>(true).Sum(part=>part.mass);
+                var stats=stock.aircraftInfo;
+                d.aircraftInfo=new AircraftInfo{emptyWeight=d.mass,maxWeight=stats.maxWeight,
+                    stallSpeed=stats.stallSpeed,maxSpeed=stats.maxSpeed,maneuverability=stats.maneuverability};
                 var original=plane.weaponManager.hardpointSets;
                 // Keep at least 0.32 m between the lowest mesh and the native socket.
                 (string key,string label,int cols,int rows,float pitch,float top,int fwd,int aft)[] types={

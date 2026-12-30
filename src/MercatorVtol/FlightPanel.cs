@@ -16,7 +16,7 @@ namespace JP.MercatorVtol
         public bool Orbiting=>target && !target.disabled;
         void Awake(){plane=GetComponent<Aircraft>();}
         void OnDisable(){target=null;}
-        static void Say(string s)=>SceneSingleton<AircraftActionsReport>.i?.ReportText("AC-75  "+s,3);
+        void Say(string s)=>SceneSingleton<AircraftActionsReport>.i?.ReportText((plane.definition==Gunship.JetDefinition?"AC-75J  ":"AC-75  ")+s,3);
         bool Eligible()=>plane && plane.LocalSim && !plane.disabled && plane.Ignition && plane.rb &&
             plane.radarAlt>200 && plane.speed>85 && plane.gearState==LandingGear.GearState.LockedRetracted &&
             KCService.LocalPilot(plane) && !KCService.ContactOn(plane);

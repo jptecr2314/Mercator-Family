@@ -1,14 +1,14 @@
-# Mercator Family 0.1.5.6 Beta
+# Mercator Family 0.1.6 Beta
 
 **By Jp.T** · Nuclear Option
 
-Open **C-75** at a Mercator base to choose between the original transport and six variants. Choose the **B-75** for internal bomb loads. Land vertically with the **C-75V**, move cargo at speed with the **C-75S**, fly a left-hand orbit in the **AC-75** gunship or refuel your team from the **KC-75** and **KC-75T**.
+Open **C-75** at a Mercator base to choose between the original transport and eight variants. Select **X-75** for a three-engine transport with a single afterburner between the fins. Choose the **B-75** for internal bomb loads. Land vertically with the **C-75V**, move cargo at speed with the **C-75S**, fly a left-hand orbit in the **AC-75** or **AC-75J** gunship or refuel your team from the **KC-75** and **KC-75T**.
 
 If a Mercator variant becomes available after the hangar opens, reopen the C-75 menu to see it. Mission restrictions and the **Tanker only** filter still apply.
 
 ## Sky Sentry defense
 
-On the AC-75, B-75, KC-75 and KC-75T, use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to select the two upper mounts, two lower side mounts and two belly mounts independently. The belly guns retract 20 cm into fixed external housings with gear down or below 25 m. They deploy above 45 m with gear up. Firing stays locked until fully extended. Each pair accepts two Sky Sentry 20 mm rotary guns (1,500 rounds each), two Sky Sentry 35 mm single-barrel autocannons (480 rounds each), or Empty. Mix calibres by pair. New presets and dispatched tankers keep the 20 mm guns by default. Existing saved loadouts keep their original equipment.
+On the AC-75, AC-75J, B-75, KC-75 and KC-75T, use **CIWS Dorsal**, **CIWS Side** and **CIWS Ventral** to select the upper, side and belly guns independently. The B-75 has one upper gun to keep its tail intake clear. The other models have two. All five models keep both side and both belly guns. The belly guns retract 20 cm into fixed external housings with gear down or below 25 m. They deploy above 45 m with gear up. Firing stays locked until fully extended. Each group accepts Sky Sentry 20 mm rotary guns (1,500 rounds each), Sky Sentry 35 mm autocannons (480 rounds each), or Empty. Mix calibres by group. New presets and dispatched tankers keep the 20 mm guns by default. Existing saved loadouts keep their original equipment.
 
 Retract the landing gear and enable automatic turret control. If CIWS is your only station, clear your target list for automatic defense. Designate a target for manual control, or switch turrets to **Hold fire** to aim freely. With several stations, select a different station for automatic defense or select a CIWS group to control that calibre. Designate a target and hold fire for assisted aim, or slew the guns yourself. The guns use friendly tracking data and prioritize incoming missiles, nearby missiles and then enemy aircraft. When you designate a missile, each gun aims from its own muzzle. Once aligned, it fires a tighter group. The 20 mm uses the native CIWS proximity setting. The mounts share incoming threats across available guns and overlap near the horizon. A mount holds fire if the target leaves its sector or the refueling equipment or assigned receiver is in the way. Keep using countermeasures. No Courier installation is needed.
 
@@ -18,11 +18,11 @@ Retract the landing gear and enable automatic turret control. If CIWS is your on
 - **NOMM** — Close the game. Find **Mercator Family**, choose Install or Update and enable it. Keep only one installation.
 - **Manual** — Extract the BepInEx folder from Mercator-Family.zip into your game folder. Replace the previous plugin. The file should be at BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll.
 - **Saves** — Keep the mod enabled for missions that use its aircraft. Disable it and restart before joining an unmodded server.
-- **Optional aircraft** — The six variants work without other aircraft packs. See the [Aryx receiver guide](#optional-companion-for-aircraft-by-aryx) for additional options.
+- **Optional aircraft** — The eight variants work without other aircraft packs. See the [Aryx receiver guide](#optional-companion-for-aircraft-by-aryx) for additional options.
 
-### B-75 Mercator
+### B-75 Bercator
 
-Choose **C-75 → B-75**. Each opening has its own loadout selector. Set **Fwd Left Bay**, **Fwd Right Bay**, **Aft Left Bay** and **Aft Right Bay** independently, or leave any of them empty. The rear racks have more headroom. Use the game's normal weapon selector and release control. The game groups identical bombs into one firing station.
+Choose **C-75 → B-75**. The bomber retains four underwing turbofans and adds a large fifth engine between the fins. Each opening has its own loadout selector. Set **Fwd Left Bay**, **Fwd Right Bay**, **Aft Left Bay** and **Aft Right Bay** independently, or leave any of them empty. The rear racks have more headroom. Use the game's normal weapon selector and release control. The game groups identical bombs into one firing station.
 
 | Full rack | Each forward opening | Each aft opening | Total |
 | --- | ---: | ---: | ---: |
@@ -66,7 +66,7 @@ The game filters the list by mission settings, rank, escalation and the warheads
 
 **New in this version** — Both tankers carry pilot director lights on the belly and a separate signal ring on each wing pod.
 
-Fly the C-75S through MIL into progressive afterburner. Look for the two short marks on the THROTTLE arc. Refueling cues sit above the fuel gauge and follow your speed units. All seven Mercators share faction stock by default.
+Fly the C-75S through MIL into progressive afterburner. Look for the two short marks on the THROTTLE arc. Refueling cues sit above the fuel gauge and follow your speed units. All nine aircraft in the C-75 menu share faction stock by default.
 
 [First flight](#first-flight) · [Tankers](#kc-75-and-kc-75t-mercator) · [Fast transport](#c-75s-mercator) · [Gunship](#ac-75-mercator) · [VTOL](#c-75v-mercator)
 
@@ -74,7 +74,7 @@ Fly the C-75S through MIL into progressive afterburner. Look for the two short m
 
 ### Faction stock
 
-By default all seven Mercators draw from the same faction stock. If the mission gives your side three C-75s and one KC-75, you have four aircraft to allocate across the family. Reserving one AC-75 leaves three. The family button shows that total once. The tanker-only filter does not change it.
+By default all eight Mercators draw from the same faction stock. If the mission gives your side three C-75s and one KC-75, you have four aircraft to allocate across the family. Reserving one AC-75 leaves three. The family button shows that total once. The tanker-only filter does not change it.
 
 Set **Inventory → Shared airframe stock** to **false** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart for separate counters. Use the same setting on the host and all clients. Switching modes keeps the existing per-model counts. The FS-20 mod is optional and its stock stays separate.
 
@@ -84,7 +84,7 @@ Compare the SHA-256 of your ZIP with the matching line in SHA256SUMS.txt. If sec
 
 ### Paint schemes
 
-The six variants accept the stock **C-75 Mercator** livery tag on their shared airframe surfaces. New nacelles, propellers and other custom parts use separate materials. If a paint is missing, compare with the stock C-75 in the same faction and check the livery installation. For a report, include its name, faction and a comparison screenshot.
+The eight variants accept the stock **C-75 Mercator** livery tag on their shared airframe surfaces. New nacelles, propellers and other custom parts use separate materials. If a paint is missing, compare with the stock C-75 in the same faction and check the livery installation. For a report, include its name, faction and a comparison screenshot.
 
 ### Finding the controls
 
@@ -103,14 +103,14 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 | Plan a tanker orbit | Expand the tactical map. Look for the **TNK** hint next to a side button, choose the model and click **Pick centre**. Select the point and press **Request tanker**. |
 | Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane, Ibis and RAH-72). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow the assigned **LEFT/RIGHT INNER/OUTER** cue with a probe or **JOIN BOOM** with a fuel door. |
 | Fly the tanker | Start at 55% for a runway departure. Fly above 500 m AGL. Match the assigned speed below. In **REFUEL**, choose **Available for Refueling**, **Deploy Station**, then **Clear for Contact** when ready. Use **End Service** before receiving fuel yourself. |
-| Find the gunship controls | Select an AC-75 gun and put the target below the left wing. Follow **PORT** on the display. Both guns can point straight left. Adjust your orbit if the display shows **Wing limit**. |
+| Find the gunship controls | Select an AC-75 or AC-75J gun and put the target below the left wing. Follow **PORT** on the display. Both guns can point straight left. Adjust your orbit if the display shows **Wing limit**. |
 
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.6]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.6]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. If a variant is missing, check for older copies of the plugin and other mods that change the cargo bays or weapon mounts.
-4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all seven. All aircraft stay registered for saved missions and multiplayer.
+4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all nine aircraft. All aircraft stay registered for saved missions and multiplayer.
 
 The weight indicator is advisory. You can still launch above the rated mass. Excess weight affects acceleration, climb and hover margin. Check runway length and available lift before departure.
 
@@ -129,9 +129,11 @@ Prices cover the airframe only. The original C-75 keeps its in-game price and de
 | C-75 | $280m | Move heavy armour and supplies between airfields in the standard twin-boom transport. |
 | KC-75 | $307m | Four jet engines for fast rendezvous. Carry 42 tonnes of extra fuel and use the centre boom or four wing hoses. |
 | KC-75T | $307m | Six engines from the AC-75, each driving two counter-rotating ten-blade scimitar propellers. Same extra fuel, boom, hoses and controls as the jet. |
+| X-75 | $316m | Three engines with a straight intake on each side and one on the tail. Beyond 90% throttle, the dorsal engine adds reheat. Use the standard flight assist toggle for weight-sensitive handling and thrust compensation. |
 | C-75S | $328m | Deliver urgent cargo between runways. Four independently vectored engines add agility and afterburners provide bursts of speed at high fuel cost. |
 | B-75 | $342m | Configure four internal bomb racks independently. |
 | AC-75 | $352m | Circle a target to the left and support ground forces with two side-firing stations, with an optional 120 mm howitzer forward and a choice of 120 mm or 155 mm guns aft. |
+| AC-75J | $352m | Six overwing turbofans, two port gun stations and two optional retractable belly guns. |
 | C-75V | $374m | Reach landing zones without a runway using twelve lift jets and Auto Hover. |
 
 ## KC-75 and KC-75T Mercator
@@ -241,7 +243,7 @@ An AI KC-75 flying without a map order can accept a friendly request within 50 k
 
 Unengaged AI fighters using the existing Vortex or Ifrit receiver at 16–38% fuel may join. The queue accounts for fuel, pilot requests, distance and waiting time. AI receivers aim for 82% and then drop back. A damaged station, low reserve, an unstable approach, a threat or a timeout can interrupt a sortie. Disable **KC-75 / AI receivers** in the plugin configuration to stop automatic fighter requests. Mercator also respects the Vortex Family AI receivers setting when the integration is active.
 
-**No tanker?** Check the response on the requesting pilot's HUD. **WAITING FOR AI SLOT** means the team is at capacity. A radio request waits for up to 180 seconds for a slot and can take an available tanker sooner. An orbit order stays queued until cancelled or dispatched, provided dispatch remains possible. **AI LIMIT** or **NO FREE AI SLOT** at request time means the mission currently allows no AI aircraft for your faction. **NO SPARE AIRFRAME** means the faction needs spare Mercator stock above its AI reserves (the requested tanker model when sharing is disabled). It also needs a compatible airbase within 50 km. A teammate can offer service even if the mission has no AI slots. Hosts can set **KC-75 / AI dispatch** to **false** to restrict requests to existing tankers. Only pilot requests can trigger a launch.
+**No tanker?** Check the response on the requesting pilot's HUD. **WAITING FOR AI SLOT** means the team is at capacity. A radio request waits for up to 180 seconds for a slot and can take an available tanker sooner. An orbit order stays queued until cancelled or dispatched, provided dispatch remains possible. **AI LIMIT** or **NO FREE AI SLOT** at request time means the mission currently allows no AI aircraft for your faction. **NO SPARE AIRFRAME** means the faction needs spare Mercator stock above its AI reserves (the requested tanker model when sharing is disabled). It also needs a compatible airbase within 50 km. A teammate can offer service even if the mission has no AI slots. Hosts can set **KC-75 / AI dispatch** to **false** to restrict requests to existing tankers. The AI considers a single KC-75 or KC-75T for the whole faction when an eligible AI receiver has over 16% and at most 25% fuel. Active tankers, pending orders and a three-minute cooldown after AI launch suppress additional automatic picks. Player requests still use the existing dispatch queue.
 
 The KC-75 handles eligible calls when available. Otherwise the Vortex Family's own Buddy system can handle the request. When flying online, confirm that the KC-75 pilot is offering service before making a coordinated request.
 
@@ -254,6 +256,10 @@ Use a runway. The S keeps the C-75 cargo bays, engine inlets, thrust reversers a
 The flight controller automatically steers all four nozzles using the existing pitch, yaw and roll controls. It uses the current centre of mass and the filtered control inputs with or without afterburner. Maximum travel is a 20° cone at 100°/s. Upward exhaust travel is limited to 10° for wing clearance. Authority rises between 35 and 75 m/s and fades between 145 and 270 m/s. Lateral deflection is inhibited below 3 m radar altitude. Reverse centres the nozzles. A failed engine stops vectoring independently.
 
 Keep flight assist on for load-sensitive pitch and roll control. The existing all-moving stabilizers respond faster and assist roll. The flaperon on the rising wing moves down by up to 12° while both spoilers on the descending wing rise by up to 33°. The normal airbrake command retains priority. With the gear down the extra wing control is reduced to 40%. The controller also backs off with heavy loads and at high speed. Allow extra room for recovery when loaded. The pitch limiter is a soft target and can overshoot.
+
+## AC-75J Mercator
+
+Open **C-75** and select **AC-75J**. Three turbofans sit above each wing. The J uses the same gun options, orbit command and refueling port as the AC-75. Choose **AC-75** for the six-propfan model. Multiplayer testing for the AC-75J is pending.
 
 ## AC-75 Mercator
 

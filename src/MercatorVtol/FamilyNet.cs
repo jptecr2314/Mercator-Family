@@ -85,7 +85,7 @@ namespace JP.MercatorVtol
             h.Patch(AccessTools.Method(auth,"OnStopServer"),postfix:Gate(nameof(EndHost)));
         }
         static byte[] Signature(){
-            if(!Gunship.Definition || !KC75.Definition || !KC75.TurboDefinition || !C75S.Definition || !Bomber.Definition || !Encyclopedia.Lookup.ContainsKey(Mercator.Key))return null;
+            if(!Gunship.Definition || !Gunship.JetDefinition || !KC75.Definition || !KC75.TurboDefinition || !C75S.Definition || !Bomber.Definition || !X75.Definition || !Encyclopedia.Lookup.ContainsKey(Mercator.Key))return null;
             var b=new StringBuilder("Mercator/1/");
             b.Append(typeof(Mercator).Assembly.ManifestModule.ModuleVersionId);
             b.Append("|stock=").Append(MercatorStock.Shared);

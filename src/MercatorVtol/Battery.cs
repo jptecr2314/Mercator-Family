@@ -26,7 +26,7 @@ namespace JP.MercatorVtol
         static bool Local(Turret t,WeaponStation s)
         {
             var aircraft=t?t.GetAttachedUnit() as Aircraft:null;
-            return aircraft && aircraft.definition==Gunship.Definition && aircraft.LocalSim
+            return aircraft && Gunship.Is(aircraft.definition) && aircraft.LocalSim
                 && FamilyNet.Flying && GameManager.IsLocalAircraft(aircraft)
                 && s!=null && aircraft.weaponManager.currentWeaponStation==s && Manual(t);
         }
@@ -37,9 +37,9 @@ namespace JP.MercatorVtol
             {
                 // The native controller constrains its requested direction. Guard
                 // the current bore as well during slewing or an interrupted stow.
-                if(__0 is Aircraft air && air.definition==Gunship.Definition &&
+                if(__0 is Aircraft air && Gunship.Is(air.definition) &&
                    __instance.TryGetComponent<PortStop>(out var stop) && !stop.Clear)return false;
-                if(__0 is Aircraft a && a.definition==Gunship.Definition &&
+                if(__0 is Aircraft a && Gunship.Is(a.definition) &&
                    __instance.TryGetComponent<LowerBattery>(out var battery) && !battery.Clear)return false;
                 var info=__instance.info;
                 if(!info || (info!=guided && info!=tacticalInfo))return true;
@@ -54,7 +54,7 @@ namespace JP.MercatorVtol
         {
             static bool Prefix(Turret __instance)
             {
-                if(!(__instance.GetAttachedUnit() is Aircraft a) || a.definition!=Gunship.Definition)return true;
+                if(!(__instance.GetAttachedUnit() is Aircraft a) || !Gunship.Is(a.definition))return true;
                 var g=__instance.GetWeapon() as Gun;
                 return !g || !g.info || g.info.name!=Nuclear || Manual(__instance);
             }
@@ -71,7 +71,7 @@ namespace JP.MercatorVtol
                 var sets=__0?__0.hardpointSets:null;
                 if(slots==null || slots.Count<5 || slots.Count>7 || sets==null || (sets.Length!=5&&sets.Length!=7&&sets.Length!=10) ||
                    sets[0]?.name!="Gun Bay / Fwd" || sets[1]?.name!="Gun Bay / Aft" ||
-                   !Gunship.Definition || __0.GetComponentInParent<Aircraft>(true)?.definition!=Gunship.Definition)return true;
+                   !Gunship.Definition || !Gunship.Is(__0.GetComponentInParent<Aircraft>(true)?.definition))return true;
                 string Key(int i)=>(slots[i] as SavedWeaponMount)?.Key??"";
                 // The two new slots follow all three external stations. Recognise
                 // old seven-slot missions by their keys, even with empty guns.
