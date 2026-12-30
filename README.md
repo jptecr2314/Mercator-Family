@@ -1,8 +1,10 @@
-# Mercator Family 0.1.5.5 Beta
+# Mercator Family 0.1.5.6 Beta
 
 **By Jp.T** · Nuclear Option
 
 Open **C-75** at a Mercator base to choose between the original transport and six variants. Choose the **B-75** for internal bomb loads. Land vertically with the **C-75V**, move cargo at speed with the **C-75S**, fly a left-hand orbit in the **AC-75** gunship or refuel your team from the **KC-75** and **KC-75T**.
+
+If a Mercator variant becomes available after the hangar opens, reopen the C-75 menu to see it. Mission restrictions and the **Tanker only** filter still apply.
 
 ## Sky Sentry defense
 
@@ -98,7 +100,6 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 
 | To do this | Start here |
 | --- | --- |
-| Launch a Hammerhead | In the C-75V loadout, remove the dorsal radar and select **Dorsal → 4× Q-4D**. Fly level, gear up, at 150 m AGL and 95 m/s or more. Hold **Alt + O** for 0.5 s, release and wait for separation. The rack has a separate control outside the weapon wheel. FS-12 and FS-20 are transport only. |
 | Plan a tanker orbit | Expand the tactical map. Look for the **TNK** hint next to a side button, choose the model and click **Pick centre**. Select the point and press **Request tanker**. |
 | Request fuel | Use a friendly KC-75 or a mission with spare KC-75s and AI slots. Retract movable gear and fly above 120 m AGL and 75 m/s (65 m/s for the Chicane, Ibis and RAH-72). Open **Radial Menu**, hold **REFUEL** for 0.4 s, then select **Request Refueling**. Follow the assigned **LEFT/RIGHT INNER/OUTER** cue with a probe or **JOIN BOOM** with a fuel door. |
 | Fly the tanker | Start at 55% for a runway departure. Fly above 500 m AGL. Match the assigned speed below. In **REFUEL**, choose **Available for Refueling**, **Deploy Station**, then **Clear for Contact** when ready. Use **End Service** before receiving fuel yourself. |
@@ -107,7 +108,7 @@ The four wing hoses ease into flow, supply up to 12 kg/s each and slow down near
 ### If clicking C-75 gives you only the stock aircraft
 
 1. Use **Mercator-Family.zip** from the release assets. The source archive is for developers. Check for one copy of `BepInEx/plugins/MercatorVTOL/MercatorVTOL.dll`.
-2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.5]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
+2. Check a fresh `BepInEx/LogOutput.log` after starting the game. Look for Blueprinter, **Loading [Mercator Family 0.1.5.6]** and **Registered C-75V Mercator**. If the log did not update, check the BepInEx installation first. If only one variant is missing, check the first registration error and which C-75 mounts are present.
 3. If a variant is missing, check for older copies of the plugin and other mods that change the cargo bays or weapon mounts.
 4. For a shorter selector, set **Inventory → Tanker only** to **true** in `BepInEx/config/jp.nuclearoption.mercatorvtol.cfg` and restart. This shows the original C-75 and both tankers locally. Leave it off to see all seven. All aircraft stay registered for saved missions and multiplayer.
 
@@ -131,7 +132,7 @@ Prices cover the airframe only. The original C-75 keeps its in-game price and de
 | C-75S | $328m | Deliver urgent cargo between runways. Four independently vectored engines add agility and afterburners provide bursts of speed at high fuel cost. |
 | B-75 | $342m | Configure four internal bomb racks independently. |
 | AC-75 | $352m | Circle a target to the left and support ground forces with two side-firing stations, with an optional 120 mm howitzer forward and a choice of 120 mm or 155 mm guns aft. |
-| C-75V | $374m | Reach landing zones without a runway using twelve lift jets and Auto Hover. Fit the dorsal rack to ferry aircraft. |
+| C-75V | $374m | Reach landing zones without a runway using twelve lift jets and Auto Hover. |
 
 ## KC-75 and KC-75T Mercator
 
@@ -298,21 +299,6 @@ The 120 mm gun reloads one round at a time in about five seconds. Keep the targe
 ## C-75V Mercator
 
 Start the engines, taxi to a clear area and leave the gear down for takeoff. The following instructions apply to the C-75V only.
-
-### Dorsal transport
-
-Use **Dorsal** in the C-75V loadout strip. Select **4× Q-4D Hammerhead** for four folded drones in two pairs (about 9,896 kg total), **FS-20** for one Vortex (9,080 kg) or **FS-12** for one Revoker (8,680 kg). **None** removes the load and saddles. A new preview starts empty. Check the gross weight in the hangar before flying. The internal cargo bays are still available. Fuel, internal cargo and the dorsal load all count toward the advisory 370,000 kg rating.
-
-The optional AESA radar uses the same space. Fitting the radar removes the dorsal load and locks the picker. Remove the radar to select aircraft again.
-
-The optional FS-20 Vortex Family adds the A, AHS, C, CHS, T and NA to the list when available. The C-75V can fly without this pack.
-
-Hold **Alt + O** for half a second and let go for each Q-4D. The lift display shows the remaining count. The rack stays loaded until you give the command.
-
-* **On the ground**, stop with gear down on a flat apron. Leave room behind the ramp for the drones. A blocked or unsupported pad cancels the unload. The four parked aircraft arrive unarmed with empty tanks and engines off. A small rooftop may lack enough space.
-* **In flight**, retract the gear, fly level at 95 m/s or faster and stay at least 150 m above the ground. Keep the airspace above the rack clear. Each drone lifts off the saddle, then joins the friendly AI with empty weapon stations and 40% fuel drawn from the carrier. Keep at least 400 kg in the Mercator before each release. Wait three seconds after separation and release the keys between commands.
-
-The rack adds the dry mass of the remaining airframes and shifts the centre of gravity. Single fighters stay attached for the sortie. Mounted models have no independent crew, weapons, fuel, collision or damage simulation. The rack does not transfer base inventory or persist through saves. Added drag and interference are not simulated.
 
 Six lift jets sit in each wing root. Both sides use the same lift lever. The flight controller steers the nozzles automatically.
 

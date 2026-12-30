@@ -5,13 +5,13 @@ using HarmonyLib;
 using Mirage;
 using UnityEngine;
 
-[assembly:System.Reflection.AssemblyVersion("0.1.5.5")]
-[assembly:System.Reflection.AssemblyFileVersion("0.1.5.5")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.5")]
+[assembly:System.Reflection.AssemblyVersion("0.1.5.6")]
+[assembly:System.Reflection.AssemblyFileVersion("0.1.5.6")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.1.5.6")]
 
 namespace JP.MercatorVtol
 {
-    [BepInPlugin(Id, "Mercator Family", "0.1.5.5")]
+    [BepInPlugin(Id, "Mercator Family", "0.1.5.6")]
     [BepInDependency("com.nikkorap.blueprinter")]
     public sealed class Mercator : BaseUnityPlugin
     {
@@ -23,6 +23,39 @@ namespace JP.MercatorVtol
         static Mercator instance;
         static AircraftDefinition donor, variant;
 
+        // The stock Manage Cargo button is a child of the dropdown, over its
+        // caption. Share the existing field without resizing any station.
+        static void SpaceCargoButton(Aircraft ___aircraft, UnityEngine.UI.Button ___cargoButton,
+            TMPro.TMP_Dropdown ___dropdown)
+        {
+            if (!___aircraft || !___aircraft.definition || !___cargoButton || !___dropdown || !___dropdown.captionText) return;
+            var key=___aircraft.definition.jsonKey;
+            if (key!=Key && key!=C75S.Key) return;
+
+            const float split=.46f;
+            var caption=___dropdown.captionText.rectTransform;
+            if (!___cargoButton.gameObject.activeSelf)
+            {
+                if (caption.anchorMin.x==split) caption.anchorMin=Vector2.zero;
+                return;
+            }
+
+            var button=(RectTransform)___cargoButton.transform;
+            button.anchorMax=new Vector2(split,1);
+            button.offsetMax=new Vector2(-2,-2);
+            var label=button.GetComponentInChildren<TMPro.TMP_Text>(true);
+            if (label)
+            {
+                label.textWrappingMode=TMPro.TextWrappingModes.NoWrap;
+                label.enableAutoSizing=true;
+                label.fontSizeMin=12;
+                label.fontSizeMax=18;
+            }
+            caption.anchorMin=new Vector2(split,0);
+            ___dropdown.captionText.enableAutoSizing=true;
+            ___dropdown.captionText.fontSizeMin=12;
+        }
+
         void Awake()
         {
             instance=this;
@@ -33,12 +66,13 @@ namespace JP.MercatorVtol
             harmony.Patch(AccessTools.Method(typeof(UnitPart),"Repair"),
                 postfix:new HarmonyMethod(typeof(KCHose),nameof(KCHose.Repaired)));
             MercatorFamilyMenu.Install(harmony,Config);
+            harmony.Patch(AccessTools.Method(typeof(WeaponSelector),nameof(WeaponSelector.ShowCargoButton)),
+                postfix:new HarmonyMethod(typeof(Mercator),nameof(SpaceCargoButton)));
             harmony.Patch(AccessTools.Method(typeof(Aircraft),nameof(Aircraft.SetGear),new[]{typeof(bool)}),
                 prefix:new HarmonyMethod(typeof(Mercator),nameof(KeepGearOnLowGoAround)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(AutopilotPlane),nameof(AutopilotPlane.AutoAim),
                 new[]{typeof(GlobalPosition),typeof(bool),typeof(bool),typeof(bool),typeof(float),typeof(float),typeof(bool),typeof(float),typeof(Vector3)}),
                 prefix:new HarmonyMethod(typeof(Mercator),nameof(MercatorGuidance)));
-            DorsalMenu.Install(harmony);
             Battery.Install(harmony);
             var apply=AccessTools.Method(AccessTools.TypeByName("Blueprinter.PatchRunner"),"ApplyAllOps");
             harmony.Patch(AccessTools.Method(typeof(PilotPlayerState),"PlayerThrottleAxis1Controls"),
@@ -240,8 +274,7 @@ namespace JP.MercatorVtol
                 copy.unitName=Label;
                 copy.code="C-75V";
                 copy.value=374;
-                copy.description="C-75V with 12 lift jets. Select Dorsal in the loadout. Hold Alt + O for 0.5 s per Q-4D. Release between launches. Fighters are cargo only. "+
-                    "Clear the hangar before lift-off. Hold Flight Assist for VTOL or tap for manual lift. Use Alt + Up/Down to adjust lift power. Stabilize at 60% for Auto Hover.";
+                copy.description="C-75V with 12 lift jets. Clear the hangar before lift-off. Hold Flight Assist for VTOL or tap for manual lift. Use Alt + Up/Down to adjust lift power. Stabilize at 60% for Auto Hover.";
                 copy.aircraftParameters=parameters;
                 copy.unitPrefab=prefab;
                 ((Unit)plane).definition=copy;
